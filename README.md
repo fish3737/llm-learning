@@ -34,6 +34,8 @@ docker run -d --name llm-academy --restart unless-stopped -p 4173:4173 llm-acade
 
 GitHub Pages 提供公开只读入口。每次推送到 `main`，GitHub Actions 运行 `npm run build:pages`，从同一份课程数据生成讲义和下载文件，并发布完整的交互界面。
 
+Render 可使用仓库中的 [render.yaml](render.yaml) 创建免费 Web Service，通过 Docker 运行 Node 课程服务。
+
 ## 内容维护
 
 - [路线目录](src/data/roadmapSkeleton.ts) 定义阶段、主题和已有示例。
