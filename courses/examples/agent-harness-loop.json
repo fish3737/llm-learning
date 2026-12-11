@@ -1,0 +1,67 @@
+{
+  "id": "agent-harness-loop",
+  "stageId": "harness",
+  "order": 1,
+  "title": "Agent Harness 核心执行架构",
+  "subtitle": "对标 DSH / Claude Code：上下文编排 + 死循环守卫 + 沙箱闭环（示例已就绪）",
+  "interviewHot": true,
+  "status": "demo-ready",
+  "prerequisites": [
+    "plan-reflect-guard"
+  ],
+  "diagramKind": "harness-loop",
+  "codeFilename": "nano_harness_loop.py",
+  "diagramSteps": [
+    {
+      "id": "context-compactor",
+      "badge": "HARNESS 01",
+      "label": "动态上下文预算与自动折叠",
+      "summary": "每次请求模型前估计上下文字符数；超过阈值时保留系统指令与最近 N 步，把早期冗余工具输出压缩为结构化检查点摘要。",
+      "tensorOrFormula": "if chars(ctx) > Budget → Compact(old_turns) + Keep(recent_k)",
+      "codeRange": [
+        4,
+        10
+      ]
+    },
+    {
+      "id": "policy-step",
+      "badge": "HARNESS 02",
+      "label": "模型推理与终止条件判定",
+      "summary": "驱动 LLM 产出下一步推理与工具调用请求；若无工具调用则视为达成任务完成态并退出主循环。",
+      "tensorOrFormula": "resp = LLM(messages, tools_schema) → stop if not resp.tool_calls",
+      "codeRange": [
+        11,
+        21
+      ]
+    },
+    {
+      "id": "loop-guard",
+      "badge": "HARNESS 03",
+      "label": "死循环指纹检测 (Loop Guard)",
+      "summary": "对 (工具名 + 归一化参数) 计算签名哈希；若同一签名在任务内累计出现三次，立即拦截并向模型注入强制换路反思提示。",
+      "tensorOrFormula": "sig = Hash(tool, canonical_args) → Inject Critique if count(sig) ≥ 3",
+      "codeRange": [
+        22,
+        26
+      ]
+    },
+    {
+      "id": "sandbox-exec",
+      "badge": "HARNESS 04",
+      "label": "隔离沙箱执行与输出截断回填",
+      "summary": "在受限时限与权限沙箱内运行工具，对超长 stdout/stderr 做头尾保留截断，防止单次报错撑爆整个上下文窗口。",
+      "tensorOrFormula": "obs = TruncateHeadTail(Sandbox.exec(call, timeout=15s))",
+      "codeRange": [
+        27,
+        31
+      ]
+    }
+  ],
+  "fromScratchCode": "import hashlib, json\n\nclass NanoAgentHarness:\n    def compact_context(self, messages: list, max_chars: int = 24000) -> list:\n        total = sum(len(str(m.get(\"content\", \"\"))) for m in messages)\n        if total <= max_chars or len(messages) <= 6:\n            return messages\n        summary = self.llm_summarize(messages[1:-4])\n        return [messages[0], {\"role\": \"user\", \"content\": f\"[历史轨迹摘要]\\n{summary}\"}] + messages[-4:]\n\n    def run_task(self, user_goal: str, max_steps: int = 16) -> str:\n        messages = [self.system_prompt, {\"role\": \"user\", \"content\": user_goal}]\n        seen_calls: dict[str, int] = {}\n\n        for _ in range(max_steps):\n            messages = self.compact_context(messages)\n            resp = self.llm.chat(messages=messages, tools=self.tool_schemas)\n            messages.append(resp.to_message())\n            if not resp.tool_calls:\n                return resp.content\n\n            for call in resp.tool_calls:\n                sig = hashlib.md5(f\"{call.name}:{json.dumps(call.args, sort_keys=True)}\".encode()).hexdigest()\n                seen_calls[sig] = seen_calls.get(sig, 0) + 1\n                if seen_calls[sig] >= 3:\n                    obs = \"[Harness Guard] 检测到重复相同参数调用！请分析前次报错并更换策略。\"\n                else:\n                    raw = self.sandbox.execute(call.name, call.args, timeout_s=15)\n                    obs = raw if len(raw) <= 4000 else raw[:2000] + \"\\n...[中间省略]...\\n\" + raw[-1500:]\n                messages.append({\"role\": \"tool\", \"tool_call_id\": call.id, \"content\": obs})\n        return \"[Harness Timeout] 达到最大步数限制，返回当前检查点。\"",
+  "interviewQuestions": [
+    {
+      "question": "现代 Coding Agent Harness（如 Claude Code / DSH）与早期 LangChain ReAct Demo 最大的工程与算法差异在哪？",
+      "keyPoints": "核心在于：① 上下文生命周期治理（折叠/Subagent 隔离防止上下文腐化）；② 确定性护栏（Loop Guard、权限沙箱、输出头尾截断）；③ 与后训练模型原生 Tool-use 分布深度对齐。"
+    }
+  ]
+}

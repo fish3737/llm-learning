@@ -1,0 +1,178 @@
+.res-diagram {
+  --input: #537ba2;
+  --update: #b27a42;
+  --sum: #52846a;
+}
+.res-diagram .ff-grid[data-tone="update"] td,
+.res-vectors [data-tone="update"] td {
+  background: #f7ecdf;
+  color: #664626;
+}
+.res-diagram .ff-grid[data-tone="sum"] td,
+.res-vectors [data-tone="sum"] td {
+  background: #e7f1e9;
+  color: #355941;
+}
+.res-diagram .ff-grid tr:has(td[data-lit="true"]) > th {
+  font-weight: 700;
+  color: #354f74;
+}
+.res-diagram .ff-grid tr:has(td[data-lit="true"]) td {
+  border-bottom: 1px solid #95a4b8;
+}
+.res-diagram .ff-grid td[data-lit="true"] {
+  outline: 2px solid #7388a2;
+  outline-offset: -2px;
+}
+.res-routes {
+  display: block;
+  width: 100%;
+  max-width: 42rem;
+  margin: auto;
+}
+.res-routes text,
+.res-stacks text {
+  font-size: 13px;
+  fill: #343c48;
+}
+.res-wire.input,
+.res-node.input {
+  color: var(--input);
+}
+.res-wire.update,
+.res-node.update {
+  color: var(--update);
+}
+.res-wire.sum,
+.res-node.sum {
+  color: var(--sum);
+}
+.res-wire path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.res-wire circle {
+  fill: currentColor;
+}
+.res-node rect {
+  fill: color-mix(in srgb, currentColor 12%, white);
+  stroke: currentColor;
+}
+.res-appear {
+  animation: ff-in 0.5s ease-out;
+}
+.res-matrices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.35rem;
+}
+.res-matrices figcaption,
+.res-diagram .ff-pair figcaption {
+  text-align: center;
+}
+.res-matrices i {
+  font: 1.25rem Georgia;
+  color: #657080;
+}
+.res-vectors {
+  width: 100%;
+  border-spacing: 3px;
+  border-collapse: separate;
+  font-size: 0.83rem;
+  font-variant-numeric: tabular-nums;
+}
+.res-vectors :is(th, td) {
+  white-space: nowrap;
+  text-align: center;
+  padding: 0.45rem 0.25rem;
+  border-radius: 4px;
+}
+.res-vectors th {
+  font-weight: 500;
+}
+.res-vectors td {
+  background: #e9eff6;
+}
+.res-jacobian {
+  text-align: center;
+  font-size: 1.2rem;
+}
+.res-jacobian mark {
+  background: #e0ebfa;
+  color: #355c8a;
+  padding: 0.15rem 0.3rem;
+  font: italic 1.2rem Georgia;
+}
+.ff-paths.res-stacks {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 26rem;
+  margin-inline: auto;
+}
+.res-stacks svg {
+  max-height: 19rem;
+}
+@container causal (max-width:540px) {
+  .res-matrices {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: center;
+  }
+  .res-routes {
+    min-width: 28rem;
+  }
+  .res-route-scroll {
+    overflow-x: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .res-wire circle {
+    display: none;
+  }
+}
+
+@media (min-width: 990px) {
+  .lesson-flow > .trace-player:has(.res-diagram) {
+    margin-inline: -1.65rem;
+  }
+}
+.res-matrices table {
+  border-spacing: 1px;
+}
+.res-matrices .ff-grid td {
+  min-width: 2.15em;
+  padding: 0.3rem 0.05rem;
+}
+.res-matrices .ff-grid th {
+  padding: 0.25rem 0.06rem;
+}
+@container causal (min-width: 680px) {
+  .res-matrices {
+    gap: 0.22rem;
+  }
+  .res-matrices table {
+    font-size: clamp(0.65rem, 1.42cqi, 0.8rem);
+    letter-spacing: -0.15px;
+  }
+}
+@container causal (min-width:541px) and (max-width:679px) {
+  .res-matrices {
+    grid-template-columns: minmax(0, 1fr);
+    text-align: center;
+  }
+}
+.res-matrices .ff-grid table {
+  table-layout: fixed;
+}
+.res-matrices .ff-grid th:first-child {
+  width: 1rem;
+}
+.res-matrices .ff-grid td {
+  height: 2rem;
+  min-width: 0;
+  padding: 0;
+}
+.res-matrices .ff-grid td button {
+  height: 2rem;
+  padding: 0;
+}

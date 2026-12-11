@@ -1,0 +1,186 @@
+.trace-player {
+  --trace-rule: #dbdce0;
+  overflow: hidden;
+  margin: 18px 0 14px;
+  border: 1px solid var(--trace-rule);
+  border-radius: 15px;
+  background: #fbfbfc;
+}
+.trace-transport,
+.trace-controls,
+.trace-matrix-title,
+.trace-counter {
+  display: flex;
+  align-items: center;
+}
+.trace-transport,
+.trace-matrix-title {
+  justify-content: space-between;
+  gap: 8px;
+}
+.trace-transport {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--trace-rule);
+  background: linear-gradient(170deg, #fff, #f2f2f3);
+}
+.trace-counter {
+  gap: 7px;
+  color: #333438;
+  font-size: 13px;
+  font-weight: 600;
+}
+.trace-counter code,
+.trace-matrix-title code {
+  color: #696a70;
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.trace-controls {
+  gap: 3px;
+}
+.trace-controls button {
+  color: #434449;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  line-height: 1.35;
+  min-height: 30px;
+  min-width: 28px;
+  border-radius: 8px;
+  background: white;
+  border-color: var(--trace-rule);
+  padding: 4px 9px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.trace-controls button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+.trace-canvas {
+  margin: 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--trace-rule);
+  overflow: hidden;
+}
+.trace-matrix-title {
+  padding: 11px 10px 5px;
+}
+.trace-matrix-title strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333438;
+}
+.trace-table-wrap {
+  overflow: auto;
+  padding: 2px 6px 7px;
+}
+.trace-table {
+  border-collapse: separate;
+  border-spacing: 3px;
+  width: 100%;
+  table-layout: fixed;
+  font:
+    12px/1.3 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+.trace-table th,
+.trace-table td {
+  text-align: center;
+  padding: 0;
+  vertical-align: middle;
+}
+.trace-table th {
+  font-weight: 450;
+  font-size: 11px;
+  color: #6a6b70;
+  overflow-wrap: anywhere;
+}
+.trace-table thead th {
+  height: 20px;
+}
+.trace-value {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 29px;
+  padding: 1px 0;
+  font: inherit;
+  letter-spacing: -0.055em;
+  border-radius: 5px;
+  background: var(--trace-fill);
+  color: var(--trace-ink);
+  animation: trace-fill-in 220ms ease-out;
+}
+.trace-value.masked {
+  background: repeating-linear-gradient(135deg, #fff 0 4px, #e8e8eb 4px 5px);
+}
+.trace-caption {
+  color: #595a60;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0;
+  padding: 0 13px 14px;
+}
+.code-line.trace-code-line {
+  box-shadow: inset 3px 0 #45464a;
+  background: #dddde0;
+  color: #212226;
+}
+@keyframes trace-fill-in {
+  from {
+    opacity: 0.18;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 540px) {
+  .trace-table {
+    font-size: 11px;
+    border-spacing: 2px;
+  }
+  .trace-canvas {
+    margin: 8px;
+  }
+  .trace-table-wrap {
+    padding: 2px 3px 6px;
+  }
+  .trace-counter {
+    gap: 5px;
+  }
+  .trace-transport {
+    padding: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trace-value {
+    animation: none;
+  }
+}
+
+.embedding-lookup { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px; }
+.lookup-table { width:100%; color:#4b4c52; font:12px/1.65 ui-monospace,monospace; font-variant-numeric:tabular-nums; }
+.lookup-table caption { padding:3px; font:600 14px/1.5 system-ui,sans-serif; }
+.lookup-table :is(td,th) { text-align:center; padding:3px 1px; font-weight:400; }
+.lookup-table tr[data-active=true] { background:#e5ebf3; color:#2d496c; }
+.position-curves { margin:8px 12px 14px; }
+.position-curves svg { width:100%; max-width:520px; display:block; margin:0 auto; }
+.position-curves text { font:11px ui-monospace,monospace; fill:#565860; }
+.position-curves figcaption { display:flex; flex-wrap:wrap; gap:4px 10px; font:12px/1.7 ui-monospace,monospace; }
+.position-curves figcaption i { display:inline-block; width:16px; border-top-width:2px; vertical-align:middle; margin-right:4px; }
+.trace-canvas:has(.embedding-lookup,.position-curves) .trace-table { min-width:365px; }
+.explanation .formula { width:100%; max-width:100%; padding:12px; font:inherit; color:var(--ink); }
+.equation-block { display:block; overflow-x:auto; padding:3px 0; }
+.equation-block math { width:max-content; margin-inline:auto; font-size:1.08rem; }
+.equation-inline math { font-size:1em; }
+.example-formula { min-width:0; max-width:100%; }

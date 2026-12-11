@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Name — LLM & Agent Portfolio · From-Scratch Atlas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #fbfbfd;
+      background-image:
+        radial-gradient(at 14% 12%, rgba(0, 113, 227, 0.09) 0px, transparent 46%),
+        radial-gradient(at 86% 14%, rgba(147, 130, 255, 0.10) 0px, transparent 48%),
+        radial-gradient(at 50% 88%, rgba(56, 189, 248, 0.08) 0px, transparent 52%);
+      background-attachment: fixed;
+      color: #1d1d1f;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", sans-serif;
+      letter-spacing: -0.012em;
+      -webkit-font-smoothing: antialiased;
+    }
+    .apple-glass {
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 12px 34px -10px rgba(15, 23, 42, 0.07),
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 0 0 1px rgba(15, 23, 42, 0.045),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    }
+    .apple-pill-bar {
+      background: rgba(255, 255, 255, 0.74);
+      backdrop-filter: blur(24px) saturate(190%);
+      -webkit-backdrop-filter: blur(24px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow:
+        0 8px 26px -6px rgba(15, 23, 42, 0.08),
+        0 0 0 1px rgba(15, 23, 42, 0.05);
+    }
+    .apple-inset {
+      background: rgba(245, 245, 247, 0.78);
+      border: 1px solid rgba(15, 23, 42, 0.055);
+    }
+    .mono { font-family: "SFMono-Regular", "JetBrains Mono", Menlo, monospace; }
+  </style>
+</head>
+<body class="p-0 m-0 min-h-screen">
+  <div id="root" class="min-w-0 pb-16"></div>
+
+  <script>
+    const PARTS = [
+      { roman: 'I', title: 'Transformer 核心架构', sub: '位置编码、GQA 显存调度与 MoE 稀疏路由', nodes: [
+        { id: 'rope', no: '1.1', title: 'RoPE 旋转位置编码', sub: '复数旋转内积推导与相对位置衰减性质', live: false },
+        { id: 'gqa', no: '1.2', title: 'GQA 注意力与 KV Cache', sub: '分组键值共享 + Decode 增量缓存手撕', live: true },
+        { id: 'swiglu', no: '1.3', title: 'RMSNorm 与 SwiGLU', sub: 'Pre-Norm 稳定性与 8/3d 门控前馈层', live: false },
+        { id: 'moe', no: '1.4', title: 'MoE 稀疏专家与负载均衡', sub: 'Top-K 门控与 Aux-free 偏置路由', live: false }
+      ]},
+      { roman: 'II', title: '预训练与高效微调', sub: 'Causal LM 循环、指令掩码与低秩微调', nodes: [
+        { id: 'bpe', no: '2.1', title: 'BPE 分词与 Sequence Packing', sub: '字节级合并与防跨文档污染 Mask', live: false },
+        { id: 'clm', no: '2.2', title: 'Causal LM 预训练闭环', sub: 'Shift Logits 损失、混合精度与梯度累积', live: false },
+        { id: 'sft', no: '2.3', title: 'SFT 多轮对话 Loss Masking', sub: '-100 屏蔽 User 输入只算 Assistant 梯度', live: false },
+        { id: 'lora', no: '2.4', title: 'LoRA 低秩矩阵微调', sub: 'B=0 零初始化原理与无损权重合并', live: false }
+      ]},
+      { roman: 'III', title: '强化学习与后训练', sub: '偏好对齐、组相对策略优化与过程奖励', nodes: [
+        { id: 'dpo', no: '3.1', title: 'DPO 直接偏好优化', sub: '隐式奖励推导与对数概率比损失', live: false },
+        { id: 'ppo', no: '3.2', title: 'PPO 四模型与 GAE 优势估计', sub: 'Actor/Critic/Ref/RM 与反向优势递推', live: false },
+        { id: 'grpo', no: '3.3', title: 'GRPO / DAPO 组相对策略优化', sub: '省去 Critic 组采样归一化与 Action Mask', live: true },
+        { id: 'prm', no: '3.4', title: 'PRM 过程奖励与拒绝采样', sub: 'Step 级标注与轨迹蒸馏闭环', live: false }
+      ]},
+      { roman: 'IV', title: 'Agent 核心机制手写', sub: '原生工具状态机、上下文压缩与多轮 RL', nodes: [
+        { id: 'react', no: '4.1', title: 'ReAct 状态机与原生工具解析', sub: '结构化参数校验与错误反馈重试', live: false },
+        { id: 'mem', no: '4.2', title: '分层 Memory 与上下文压缩', sub: 'Trajectory Folding 子任务折叠防遗忘', live: false },
+        { id: 'guard', no: '4.3', title: '规划反思与死循环熔断', sub: 'DAG 任务拆解与调用哈希环检测', live: false },
+        { id: 'arl', no: '4.4', title: 'Multi-turn Agentic RL', sub: '异步沙箱并行 Rollout 与信用分配', live: false }
+      ]},
+      { roman: 'V', title: 'Modern Agent Harness', sub: '对标 DSH / Claude Code：护栏、沙箱与评测', nodes: [
+        { id: 'harness', no: '5.1', title: 'Agent Harness 核心执行架构', sub: '上下文预算折叠 + Loop Guard + 沙箱截断', live: true },
+        { id: 'sandbox', no: '5.2', title: '安全沙箱与单测自愈闭环', sub: '隔离执行与编译器反馈自动修 Bug', live: false },
+        { id: 'mcp', no: '5.3', title: 'MCP 协议客户端与服务端手写', sub: 'JSON-RPC 2.0 传输与工具动态发现', live: false },
+        { id: 'eval', no: '5.4', title: 'Evaluation Harness 轨迹归因', sub: '失败模式分类与 Judge 偏差校准', live: false }
+      ]}
+    ];
+
+    const LESSONS = {
+      grpo: {
+        title: 'GRPO 组相对策略优化',
+        part: 'Part III · 强化学习与后训练',
+        file: 'grpo_loss_scratch.py',
+        kind: 'rl',
+        steps: [
+          { label: '同 Prompt 组内采样 (G Rollouts)', formula: 'Prompt q → π_old → {o₁..o_G}', desc: '同一问题采样 G 条轨迹，省去同等规模 Critic 模型，显存开销大幅下降。', range: [2, 7] },
+          { label: '规则奖励与组内标准化优势', formula: 'A_i = (r_i - mean(r)) / (std(r) + ε)', desc: '用规则验证器打分，组内均值与标准差直接计算相对优势。', range: [9, 12] },
+          { label: '重要性采样与 PPO Clip', formula: 'min(ratio · A_i, clip(ratio, 1-ε, 1+ε) · A_i)', desc: '限制新旧策略单步更新步长，维持训练稳定。', range: [14, 18] },
+          { label: '无偏 KL 惩罚与 Action Mask', formula: 'Loss = -(L_clip - β·D_KL) * action_mask', desc: '仅对模型动作算梯度，将外部环境 Observation 置 0 屏蔽。', range: [20, 23] }
+        ],
+        code: [
+          'import torch',
+          'def compute_grpo_loss(',
+          '    logp_new, logp_old, logp_ref,  # [G, T] 策略对数概率',
+          '    rewards,                       # [G] 规则验证器标量奖励',
+          '    action_mask,                   # [G, T] 1=动作, 0=环境反馈',
+          '    clip_eps=0.2, beta_kl=0.04',
+          '):',
+          '    # 02. 组内奖励标准化代替 Critic Baseline',
+          '    mean_r = rewards.mean()',
+          '    std_r = rewards.std(unbiased=False) + 1e-6',
+          '    adv = ((rewards - mean_r) / std_r).unsqueeze(-1)',
+          '',
+          '    # 03. Token 级比率与 PPO Clipped 目标',
+          '    ratio = torch.exp(logp_new - logp_old)',
+          '    surr1 = ratio * adv',
+          '    surr2 = torch.clamp(ratio, 1.0 - clip_eps, 1.0 + clip_eps) * adv',
+          '    policy_obj = torch.minimum(surr1, surr2)',
+          '',
+          '    # 04. 无偏 KL 惩罚 + Action Mask 聚合',
+          '    ref_diff = logp_ref - logp_new',
+          '    kl = torch.exp(ref_diff) - ref_diff - 1.0',
+          '    loss = -(policy_obj - beta_kl * kl) * action_mask',
+          '    return loss.sum() / action_mask.sum().clamp(min=1.0)'
+        ],
+        qa: '面试高频追问：多轮 Agentic RL 中工具返回文本并非策略采样结果，必须通过 action_mask=0 屏蔽梯度，否则模型会强行拟合报错文本导致策略崩溃。'
+      },
+      gqa: {
+        title: 'GQA 注意力与 KV Cache',
+        part: 'Part I · Transformer 核心架构',
+        file: 'gqa_kv_cache_scratch.py',
+        kind: 'pipe',
+        steps: [
+          { label: 'Q / KV 非对称线性投影', formula: 'Q:[B,L,8,D] | K,V:[B,L,2,D]', desc: '多组 Query 共享少量 KV 头，直接压缩 KV Cache 显存占用。', range: [2, 7] },
+          { label: 'KV Cache 增量拼接', formula: 'K ← Concat([K_past, K_cur], dim=1)', desc: 'Decode 仅追加单步新键值，避免历史前缀重复计算。', range: [9, 13] },
+          { label: '零拷贝分组广播 (repeat_kv)', formula: 'expand + reshape → [B, 8, T, D]', desc: '修改 stride 视图对齐头数，无中间显存拷贝。', range: [15, 17] },
+          { label: '缩放点积注意力输出', formula: 'Softmax(Q Kᵀ / √D) · V', desc: '完成注意力聚合与输出重排。', range: [19, 24] }
+        ],
+        code: [
+          'import math, torch, torch.nn as nn',
+          'class GroupedQueryAttention(nn.Module):',
+          '    def __init__(self, dim=512, n_q=8, n_kv=2):',
+          '        super().__init__()',
+          '        self.n_q, self.n_kv, self.rep, self.hd = n_q, n_kv, n_q // n_kv, dim // n_q',
+          '        self.wq = nn.Linear(dim, n_q * self.hd, bias=False)',
+          '        self.wk, self.wv = nn.Linear(dim, n_kv * self.hd, bias=False), nn.Linear(dim, n_kv * self.hd, bias=False)',
+          '',
+          '    def update_cache(self, k, v, past):',
+          '        if past is not None:',
+          '            k = torch.cat([past[0], k], dim=1)',
+          '            v = torch.cat([past[1], v], dim=1)',
+          '        return k, v, (k, v)',
+          '',
+          '    def repeat_kv(self, x):',
+          '        B, T, H, D = x.shape',
+          '        return x[:, :, :, None, :].expand(B, T, H, self.rep, D).reshape(B, T, H * self.rep, D).transpose(1, 2)',
+          '',
+          '    def forward(self, x, past=None):',
+          '        B, L, _ = x.shape',
+          '        q = self.wq(x).view(B, L, self.n_q, self.hd).transpose(1, 2)',
+          '        k, v, cache = self.update_cache(self.wk(x).view(B, L, self.n_kv, self.hd), self.wv(x).view(B, L, self.n_kv, self.hd), past)',
+          '        attn = torch.softmax((q @ self.repeat_kv(k).transpose(-2, -1)) / math.sqrt(self.hd), dim=-1)',
+          '        return (attn @ self.repeat_kv(v)).transpose(1, 2).reshape(B, L, -1), cache'
+        ],
+        qa: '面试高频追问：Decode 单步输入长度为 1，算术强度极低，属于 Memory-bound，压缩 KV Cache 访存带宽直接决定推理吞吐上限。'
+      },
+      harness: {
+        title: 'Agent Harness 核心架构',
+        part: 'Part V · Modern Agent Harness',
+        file: 'nano_harness_loop.py',
+        kind: 'loop',
+        steps: [
+          { label: '上下文水位监测与自动折叠', formula: 'if tokens > Budget → Fold(old_turns)', desc: '超阈值时将早期历史折叠为摘要，保留系统提示与最近窗口。', range: [2, 5] },
+          { label: '模型决策与完成态退出', formula: 'resp = LLM(msgs, tools)', desc: '无工具调用时直接退出主循环并返回答案。', range: [8, 12] },
+          { label: 'Loop Guard 死循环拦截', formula: 'MD5(tool + canonical_args)', desc: '拦截连续相同参数报错重试，强制注入换路反思。', range: [14, 18] },
+          { label: '沙箱限时执行与头尾截断', formula: 'Head(2000) + ... + Tail(1500)', desc: '保护窗口不被刷屏，同时保留日志末尾关键 Traceback。', range: [19, 22] }
+        ],
+        code: [
+          'import hashlib, json',
+          'class NanoAgentHarness:',
+          '    def compact(self, msgs, budget=24000):',
+          '        if sum(len(str(m)) for m in msgs) <= budget or len(msgs) <= 6: return msgs',
+          '        return [msgs[0], {"role": "user", "content": self.summarize(msgs[1:-4])}] + msgs[-4:]',
+          '',
+          '    def run(self, goal, max_steps=16):',
+          '        msgs, seen = [self.sys_prompt, {"role": "user", "content": goal}], {}',
+          '        for _ in range(max_steps):',
+          '            msgs = self.compact(msgs)',
+          '            resp = self.llm.chat(msgs, tools=self.tools)',
+          '            msgs.append(resp.to_dict())',
+          '            if not resp.tool_calls: return resp.content',
+          '            for call in resp.tool_calls:',
+          '                sig = hashlib.md5(f"{call.name}:{json.dumps(call.args, sort_keys=True)}".encode()).hexdigest()',
+          '                seen[sig] = seen.get(sig, 0) + 1',
+          '                if seen[sig] >= 3:',
+          '                    obs = "[Loop Guard] 检测到重复无效调用，请换策略！"',
+          '                else:',
+          '                    raw = self.sandbox.exec(call.name, call.args, timeout=15)',
+          '                    obs = raw if len(raw) <= 3500 else raw[:2000] + "\\n...\\n" + raw[-1500:]',
+          '                msgs.append({"role": "tool", "tool_call_id": call.id, "content": obs})'
+        ],
+        qa: '面试高频追问：现代 Coding Agent Harness 核心差异在于上下文生命周期折叠治理、确定性护栏（Loop Guard + 沙箱 + 头尾截断）与后训练分布对齐。'
+      }
+    };
+
+    let state = { view: 'portfolio', standalone: false, lessonId: 'grpo', stepIdx: 0 };
+    window.setApp = function(p) { state = Object.assign({}, state, p); draw(); };
+    window.openL = function(id) { window.setApp({ view: 'lesson', lessonId: LESSONS[id] ? id : 'grpo', stepIdx: 0 }); };
+
+    function renderSVG(lesson) {
+      const i = state.stepIdx;
+      if (lesson.kind === 'rl') {
+        return `<svg viewBox="0 0 450 185" class="w-full h-auto select-none">
+          <path d="M 98 92 L 138 38 M 98 92 L 138 92 M 98 92 L 138 146" stroke="rgba(15,23,42,0.16)" stroke-width="1.4" fill="none"/>
+          <path d="M 232 38 L 264 92 M 232 92 L 264 92 M 232 146 L 264 92" stroke="rgba(15,23,42,0.16)" stroke-width="1.4" fill="none"/>
+          <path d="M 344 92 L 366 92" stroke="#0071e3" stroke-width="1.6" fill="none"/>
+          <g onclick="setApp({stepIdx:0})" class="cursor-pointer">
+            <rect x="10" y="58" width="88" height="68" rx="12" fill="${i===0?'rgba(0,113,227,0.09)':'#ffffff'}" stroke="${i===0?'#0071e3':'rgba(15,23,42,0.12)'}" stroke-width="${i===0?2:1.2}"/>
+            <text x="54" y="88" text-anchor="middle" fill="#1d1d1f" font-size="12" font-weight="600">Prompt q</text>
+            <text x="54" y="106" text-anchor="middle" fill="#6e6e73" font-size="12">G Rollouts</text>
+          </g>
+          <g onclick="setApp({stepIdx:1})" class="cursor-pointer">
+            <rect x="138" y="20" width="94" height="36" rx="10" fill="${i===1?'rgba(0,113,227,0.09)':'#ffffff'}" stroke="${i===1?'#0071e3':'rgba(15,23,42,0.12)'}" stroke-width="${i===1?2:1.2}"/>
+            <text x="185" y="42" text-anchor="middle" fill="#1d1d1f" font-size="12" class="mono">o₁ → +1.0</text>
+            <rect x="138" y="74" width="94" height="36" rx="10" fill="${i===1?'rgba(0,113,227,0.09)':'#ffffff'}" stroke="${i===1?'#0071e3':'rgba(15,23,42,0.12)'}" stroke-width="${i===1?2:1.2}"/>
+            <text x="185" y="96" text-anchor="middle" fill="#1d1d1f" font-size="12" class="mono">o₂ →  0.0</text>
+            <rect x="138" y="128" width="94" height="36" rx="10" fill="${i===1?'rgba(0,113,227,0.09)':'#ffffff'}" stroke="${i===1?'#0071e3':'rgba(15,23,42,0.12)'}" stroke-width="${i===1?2:1.2}"/>
+            <text x="185" y="150" text-anchor="middle" fill="#1d1d1f" font-size="12" class="mono">o_G → +1.0</text>
+          </g>
+          <g onclick="setApp({stepIdx:2})" class="cursor-pointer">
+            <rect x="264" y="58" width="80" height="68" rx="12" fill="${i===2?'rgba(0,113,227,0.09)':'#ffffff'}" stroke="${i===2?'#0071e3':'rgba(15,23,42,0.12)'}" stroke-width="${i===2?2:1.2}"/>
+            <text x="304" y="88" text-anchor="middle" fill="#1d1d1f" font-size="12" font-weight="600">PPO Clip</text>
+            <text x="304" y="106" text-anchor="middle" fill="#6e6e73" font-size="12">π_θ/π_old</text>
+          </g>
+          <g onclick="setApp({stepIdx:3})" class="cursor-pointer">
+            <rect x="366" y="58" width="76" height="68" rx="12" fill="${i===3?'rgba(0,113,227,0.09)':'#ffffff'}" stroke="${i===3?'#0071e3':'rgba(15,23,42,0.12)'}" stroke-width="${i===3?2:1.2}"/>
+            <text x="404" y="88" text-anchor="middle" fill="#1d1d1f" font-size="12" font-weight="600">KL+Mask</text>
+            <text x="404" y="106" text-anchor="middle" fill="#6e6e73" font-size="12">mask=1</text>
+          </g>
+        </svg>`;
+      }
+      return `<svg viewBox="0 0 450 180" class="w-full h-auto select-none">
+        <path d="M 200 48 L 246 48 M 336 74 L 336 112 M 246 138 L 200 138 M 110 112 L 110 74" stroke="#0071e3" stroke-opacity="0.45" stroke-width="1.5" fill="none"/>
+        ${lesson.steps.map((s, idx) => {
+          const pos = [{x:20,y:20},{x:246,y:20},{x:246,y:112},{x:20,y:112}][idx];
+          return `<g onclick="setApp({stepIdx:${idx}})" class="cursor-pointer">
+            <rect x="${pos.x}" y="${pos.y}" width="180" height="52" rx="12" fill="${i===idx?'rgba(0,113,227,0.09)':'#ffffff'}" stroke="${i===idx?'#0071e3':'rgba(15,23,42,0.12)'}" stroke-width="${i===idx?2:1.2}"/>
+            <text x="${pos.x+90}" y="${pos.y+23}" text-anchor="middle" fill="#1d1d1f" font-size="12" font-weight="600">0${idx+1}. ${s.label.slice(0,12)}</text>
+            <text x="${pos.x+90}" y="${pos.y+41}" text-anchor="middle" fill="#6e6e73" font-size="12" class="mono">L${s.range[0]}–${s.range[1]}</text>
+          </g>`;
+        }).join('')}
+      </svg>`;
+    }
+
+    function draw() {
+      const lesson = LESSONS[state.lessonId];
+      const step = lesson.steps[state.stepIdx];
+
+      const nav = `
+        <div class="sticky top-3 z-30 px-4 pt-3">
+          <div class="apple-pill-bar max-w-4xl mx-auto rounded-full px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-4">
+              <button onclick="setApp({view:'portfolio'})" class="text-sm font-semibold text-[#1d1d1f]">Your Name</button>
+              <div class="flex items-center rounded-full bg-black/[0.045] p-0.5 text-xs">
+                <button onclick="setApp({view:'portfolio'})" class="rounded-full px-3.5 py-1 transition ${state.view==='portfolio'?'bg-white font-medium text-[#1d1d1f] shadow-sm':'text-[#6e6e73] hover:text-[#1d1d1f]'}">关于与作品集</button>
+                <button onclick="setApp({view:'map'})" class="rounded-full px-3.5 py-1 transition ${state.view!=='portfolio'?'bg-white font-medium text-[#1d1d1f] shadow-sm':'text-[#6e6e73] hover:text-[#1d1d1f]'}">算法教学图谱</button>
+              </div>
+            </div>
+            <span class="rounded-full bg-[#1d1d1f] text-white px-3 py-1 font-medium text-xs shadow-sm">★ GitHub Star</span>
+          </div>
+        </div>`;
+
+      let main = '';
+      if (state.view === 'portfolio') {
+        main = `
+          <div class="max-w-3xl mx-auto px-5 pt-10 space-y-11">
+            <section class="space-y-3.5 px-1">
+              <div class="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-[#6e6e73] shadow-sm border border-black/[0.05]">
+                <span class="h-1.5 w-1.5 rounded-full bg-[#0071e3]"></span>
+                LLM Post-Training · Agentic RL · Agent Harness
+              </div>
+              <h1 class="text-3xl font-semibold tracking-tight text-[#1d1d1f]">Your Name</h1>
+              <p class="text-[15px] leading-relaxed text-[#6e6e73]">
+                专注于大模型后训练对齐（DPO / GRPO）、多步工具调用强化学习与高可靠 Agent Harness 系统构建。主张用极简白盒代码与清晰图式拆解前沿算法。
+              </p>
+              <div class="flex flex-wrap gap-2.5 pt-1 text-xs font-medium">
+                <span class="apple-glass rounded-full px-3.5 py-1.5 text-[#1d1d1f]">GitHub ↗</span>
+                <span class="apple-glass rounded-full px-3.5 py-1.5 text-[#1d1d1f]">Google Scholar ↗</span>
+                <span class="apple-glass rounded-full px-3.5 py-1.5 text-[#1d1d1f]">CV / 简历 ↗</span>
+                <span class="apple-glass rounded-full px-3.5 py-1.5 text-[#1d1d1f]">Email ↗</span>
+              </div>
+            </section>
+
+            <section class="space-y-3">
+              <div class="flex justify-between items-center px-1 text-xs font-semibold uppercase tracking-wider text-[#86868b]">
+                <span>Open-Source Atlas · 独立冲 Star 教学站</span>
+                <span class="mono">5 阶 · 20 讲</span>
+              </div>
+              <div onclick="setApp({view:'map'})" class="apple-glass cursor-pointer rounded-[24px] p-6 sm:p-7 transition hover:-translate-y-0.5 hover:shadow-lg space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="space-y-1.5">
+                    <div class="mono text-xs font-medium text-[#0071e3]">your-username/from-scratch-atlas</div>
+                    <div class="text-xl font-semibold tracking-tight text-[#1d1d1f]">图式 + 从零手撕 LLM & Agent 算法全景图谱</div>
+                    <p class="text-xs sm:text-sm text-[#6e6e73] leading-relaxed">将算法架构图式与零依赖 PyTorch 代码并排放在同一张磨砂玻璃工作台上双向联动，点击图式模块自动聚焦代码实现。</p>
+                  </div>
+                  <span class="shrink-0 self-start sm:self-center rounded-full bg-[#0071e3] text-white px-4 py-2 text-xs font-medium shadow-sm">打开图谱 →</span>
+                </div>
+                <div class="flex flex-wrap gap-2 border-t border-black/[0.06] pt-4">
+                  ${PARTS.map((p,i)=>`<span class="apple-inset rounded-full px-3 py-1 text-xs text-[#1d1d1f]"><span class="mono text-[#0071e3] mr-1">0${i+1}</span>${p.title}</span>`).join('')}
+                </div>
+              </div>
+            </section>
+
+            <section class="space-y-3">
+              <div class="flex justify-between items-center px-1 text-xs font-semibold uppercase tracking-wider text-[#86868b]">
+                <span>Selected Projects · 算法工程代表作</span>
+                <span class="mono">Metrics & Code</span>
+              </div>
+              <div class="apple-glass rounded-[24px] px-6 py-2 divide-y divide-black/[0.06]">
+                ${[
+                  { no:'01', t:'Nano-Agent-RL — 多轮工具强化学习训练框架', d:'异步沙箱 Rollout 与 Multi-turn GRPO 训练底座，支持 Observation Loss Masking。', m:'+18.4% Tool Acc', id:'grpo' },
+                  { no:'02', t:'Nano-Harness — 自进化 Coding Agent 运行时', d:'对标 Claude Code / DSH：动态上下文折叠、Loop Guard 与隔离沙箱头尾截断。', m:'-42% Context Tokens', id:'harness' },
+                  { no:'03', t:'Mini-LLM-Scratch — 单卡训推一体引擎', d:'纯 PyTorch 手写 RoPE、GQA 与零拷贝 KV Cache，单卡跑通预训练至 DPO。', m:'3.4x Throughput', id:'gqa' }
+                ].map(p => `
+                  <div class="py-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-baseline gap-3">
+                        <span class="mono text-xs text-[#86868b]">${p.no}</span>
+                        <span class="text-sm font-semibold text-[#1d1d1f]">${p.t}</span>
+                      </div>
+                      <div class="flex items-center gap-2 text-xs">
+                        <span class="rounded-full bg-[#0071e3]/[0.09] px-2.5 py-0.5 mono font-medium text-[#0071e3]">${p.m}</span>
+                        <button onclick="openL('${p.id}')" class="rounded-full border border-black/[0.08] bg-white/80 px-2.5 py-0.5 font-medium text-[#1d1d1f] hover:border-[#0071e3] hover:text-[#0071e3]">图式与代码</button>
+                      </div>
+                    </div>
+                    <p class="mt-1.5 pl-7 text-xs text-[#6e6e73] leading-relaxed">${p.d}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          </div>`;
+      } else if (state.view === 'map') {
+        main = `
+          <div class="max-w-4xl mx-auto px-5 pt-10 space-y-6">
+            <div class="space-y-1 px-1">
+              <div class="mono text-xs font-medium text-[#0071e3]">FROM-SCRATCH ATLAS · 5 PARTS</div>
+              <h1 class="text-2xl font-semibold tracking-tight text-[#1d1d1f]">LLM & Agent 算法图式与手撕目录</h1>
+              <p class="text-xs sm:text-sm text-[#6e6e73]">点击任一讲打开双栏毛玻璃工作台（标记 Interactive 的章节已内置完整矢量图式与代码聚光灯联动）。</p>
+            </div>
+            <div class="space-y-5">
+              ${PARTS.map(p => `
+                <div class="apple-glass rounded-[24px] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-4">
+                  <div class="md:col-span-4 space-y-1">
+                    <span class="inline-block rounded-full bg-[#0071e3]/[0.09] px-2.5 py-0.5 mono text-xs font-semibold text-[#0071e3]">Part ${p.roman}</span>
+                    <div class="text-base font-semibold text-[#1d1d1f] pt-0.5">${p.title}</div>
+                    <p class="text-xs text-[#6e6e73] leading-relaxed">${p.sub}</p>
+                  </div>
+                  <div class="md:col-span-8 divide-y divide-black/[0.06]">
+                    ${p.nodes.map(n => `
+                      <button onclick="openL('${n.id}')" class="w-full py-3 px-3 rounded-xl flex items-center justify-between gap-3 text-left hover:bg-white/70 transition group">
+                        <div class="flex items-baseline gap-3 min-w-0">
+                          <span class="mono text-xs text-[#86868b]">${n.no}</span>
+                          <div class="min-w-0">
+                            <span class="text-xs sm:text-sm font-medium text-[#1d1d1f] group-hover:text-[#0071e3] transition">${n.title}</span>
+                            ${n.live ? '<span class="ml-2 rounded-full bg-[#0071e3]/[0.1] px-2 py-0.5 mono text-xs font-medium text-[#0071e3]">Interactive</span>' : ''}
+                            <p class="text-xs text-[#6e6e73] truncate mt-0.5">${n.sub}</p>
+                          </div>
+                        </div>
+                        <span class="text-xs text-[#86868b] group-hover:text-[#0071e3] shrink-0">→</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+      } else {
+        main = `
+          <div class="max-w-5xl mx-auto px-5 pt-8 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 px-1">
+              <div>
+                <button onclick="setApp({view:'map'})" class="text-xs font-medium text-[#0071e3] hover:underline">← 返回算法图谱</button>
+                <h1 class="text-xl font-semibold text-[#1d1d1f] mt-1">${lesson.title} <span class="text-xs font-normal text-[#86868b]">· ${lesson.part}</span></h1>
+              </div>
+              <div class="apple-pill-bar rounded-full p-1 flex gap-1 text-xs">
+                <button onclick="openL('gqa')" class="rounded-full px-3 py-1 ${state.lessonId==='gqa'?'bg-[#1d1d1f] text-white font-medium':'text-[#6e6e73]'}">1.2 GQA</button>
+                <button onclick="openL('grpo')" class="rounded-full px-3 py-1 ${state.lessonId==='grpo'?'bg-[#1d1d1f] text-white font-medium':'text-[#6e6e73]'}">3.3 GRPO</button>
+                <button onclick="openL('harness')" class="rounded-full px-3 py-1 ${state.lessonId==='harness'?'bg-[#1d1d1f] text-white font-medium':'text-[#6e6e73]'}">5.1 Harness</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div class="lg:col-span-5 space-y-4">
+                <div class="apple-glass rounded-[22px] p-4">
+                  <div class="flex justify-between text-xs text-[#86868b] mb-2.5">
+                    <span class="font-medium text-[#1d1d1f]">架构图式（点击模块聚焦代码）</span>
+                    <span class="mono">0${state.stepIdx+1}/0${lesson.steps.length}</span>
+                  </div>
+                  <div class="apple-inset rounded-2xl p-2.5">${renderSVG(lesson)}</div>
+                </div>
+                <div class="apple-glass rounded-[22px] divide-y divide-black/[0.06] overflow-hidden">
+                  ${lesson.steps.map((s, idx) => `
+                    <button onclick="setApp({stepIdx:${idx}})" class="w-full px-4 py-3 text-left transition ${idx===state.stepIdx?'bg-[#0071e3]/[0.07]':'hover:bg-white/60'}">
+                      <div class="flex justify-between items-baseline text-xs">
+                        <span class="font-semibold ${idx===state.stepIdx?'text-[#0071e3]':'text-[#1d1d1f]'}">0${idx+1}. ${s.label}</span>
+                        <span class="mono text-[#86868b]">L${s.range[0]}–${s.range[1]}</span>
+                      </div>
+                      ${idx===state.stepIdx ? `
+                        <p class="mt-1.5 text-xs text-[#6e6e73] leading-relaxed">${s.desc}</p>
+                        <div class="mt-2 rounded-xl bg-white/90 border border-black/[0.06] px-3 py-1.5 mono text-xs text-[#1d1d1f] overflow-x-auto">${s.formula}</div>
+                      ` : ''}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 apple-glass rounded-[22px] overflow-hidden">
+                <div class="border-b border-black/[0.06] bg-white/50 px-4 py-3 flex justify-between items-center text-xs">
+                  <div class="flex items-center gap-2.5">
+                    <span class="flex gap-1.5"><i class="h-2.5 w-2.5 rounded-full bg-black/15 inline-block"></i><i class="h-2.5 w-2.5 rounded-full bg-black/15 inline-block"></i><i class="h-2.5 w-2.5 rounded-full bg-black/15 inline-block"></i></span>
+                    <span class="mono font-medium text-[#1d1d1f]">${lesson.file}</span>
+                  </div>
+                  <span class="rounded-full bg-[#0071e3]/[0.1] px-2.5 py-0.5 mono text-xs font-medium text-[#0071e3]">Focus L${step.range[0]}–${step.range[1]}</span>
+                </div>
+                <div class="py-3.5 bg-white/40 overflow-x-auto mono text-xs leading-6">
+                  ${lesson.code.map((line, idx) => {
+                    const ln = idx + 1;
+                    const focus = ln >= step.range[0] && ln <= step.range[1];
+                    const mIdx = lesson.steps.findIndex(st => ln >= st.range[0] && ln <= st.range[1]);
+                    return `<div onclick="${mIdx!==-1?`setApp({stepIdx:${mIdx}})`:''}" class="flex px-4 cursor-pointer transition-opacity ${focus?'border-l-[3px] border-[#0071e3] bg-[#0071e3]/[0.07] text-[#1d1d1f] opacity-100 font-medium':'border-l-[3px] border-transparent text-[#1d1d1f] opacity-35 hover:opacity-80'}"><span class="w-7 pr-3 text-right select-none text-[#86868b]">${ln}</span><pre class="whitespace-pre">${line.replace(/</g,'&lt;')||' '}</pre></div>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="apple-glass rounded-[20px] p-4 text-xs text-[#6e6e73] leading-relaxed">${lesson.qa}</div>
+          </div>`;
+      }
+
+      document.getElementById('root').innerHTML = nav + main;
+    }
+
+    draw();
+  </script>
+</body>
+</html>

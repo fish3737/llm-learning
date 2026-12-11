@@ -1,0 +1,175 @@
+.vp-stage, .vp-generation, .vp-targets, .vp-calc {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.vp-stage { margin-top: 1rem; }
+.vp-stage :is(figure, div, nav) { min-width: 0; }
+.vp-stage p { margin: 0; }
+.vp-diagram small { color: #596276; font-size: .77rem; }
+
+/* Keep a caption, a column header and a data row on the same baselines
+   whether or not the cells are buttons. */
+.vp-diagram {
+  --vp-label-width: 1.65rem;
+  --vp-cell-width: 2.4rem;
+  --vp-row-height: 1.85rem;
+  --vp-gap: 2px;
+}
+.vp-pair, .vp-product {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem .85rem;
+  align-items: start;
+}
+.vp-stage figcaption {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 .4rem;
+  margin: 0 0 .4rem;
+  min-height: 1.45rem;
+  line-height: 1.45rem;
+  text-align: center;
+}
+.vp-stage figcaption small { margin: 0; white-space: nowrap; }
+.vp-stage .ff-grid .ff-scroll { max-height: none; }
+.vp-stage .ff-grid table {
+  table-layout: fixed;
+  border-spacing: var(--vp-gap);
+  min-width: calc(var(--vp-label-width) + var(--matrix-columns) * (var(--vp-cell-width) + var(--vp-gap)) + 2 * var(--vp-gap));
+}
+.vp-stage .ff-grid th:first-child { width: var(--vp-label-width); }
+.vp-stage .ff-grid :is(th, td) {
+  min-width: 0;
+  height: var(--vp-row-height);
+  padding: 0;
+  vertical-align: middle;
+}
+.vp-stage .ff-grid thead th { height: 1.45rem; }
+.vp-stage .ff-grid td button { min-height: var(--vp-row-height); padding: 0; }
+.vp-note { margin-top: -.5rem; text-align: center; }
+.vp-equation { text-align: center; font: 1.25rem Georgia, serif; }
+.vp-product .ff-operator {
+  color: #516482;
+  font: 1.15rem/1 Georgia, serif;
+}
+.vp-terms, .vp-strip, .vp-vocab {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .32rem;
+}
+.vp-stage > figure > .vp-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.vp-sequence { display: flex; flex-wrap: wrap; gap: .32rem; }
+.vp-vocab span, .vp-strip span, .vp-sequence span, .vp-terms span {
+  border-radius: 6px;
+  background: #edf0f8;
+  padding: .3rem .35rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.vp-vocab small, .vp-strip small, .vp-terms :is(b, small), .vp-flow small { display: block; }
+.vp-sequence span[data-new=true], .vp-terms span { background: #eeeaf4; }
+.vp-search input {
+  margin-left: .4rem;
+  border: 1px solid #cfd5e0;
+  border-radius: .45rem;
+  padding: .4rem .6rem;
+  max-width: 65%;
+}
+.vp-ranking table, .vp-targets table {
+  width: 100%;
+  table-layout: fixed;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.vp-ranking table { border-spacing: 3px; }
+.vp-ranking th, .vp-ranking td { padding: .3rem .4rem; }
+.vp-ranking th:nth-child(2) { width: 12%; }
+.vp-ranking th:last-child { width: 37%; }
+.vp-ranking td:last-child { position: relative; background: #f4f5f9; border-radius: 4px; }
+.vp-ranking td i { position: absolute; inset: 0 auto 0 0; background: #c8d3e9; border-radius: 4px; transition: width .3s; }
+.vp-ranking td span { position: relative; }
+
+/* The connector SVG spans the token columns, excluding the row labels. */
+.vp-targets table { min-width: 16rem; border-collapse: collapse; }
+.vp-targets .vp-row-label { width: 4.3rem; }
+.vp-targets :is(th, td) { padding: .2rem; vertical-align: middle; }
+.vp-targets th { white-space: nowrap; font-size: .84rem; text-align: start; }
+.vp-targets button, .vp-target-word {
+  display: inline-grid;
+  place-items: center;
+  width: min(100%, 3rem);
+  min-height: 1.9rem;
+  padding: .15rem;
+  border-radius: 6px;
+}
+.vp-targets button[aria-pressed=true], .vp-targets [data-focus=true]:is(td, span) {
+  background: #e7eaf5;
+  color: #354e78;
+  border-radius: 6px;
+}
+.vp-spark {
+  display: flex;
+  gap: 2px;
+  align-items: end;
+  height: 2.5rem;
+  max-width: 5.25rem;
+  margin-inline: auto;
+}
+.vp-spark i { flex: 1; min-height: 1px; background: #7387ac; }
+.vp-targets .vp-target-links { padding: 0; }
+.vp-target-links svg { display: block; width: 100%; height: 2rem; }
+.vp-target-links line { stroke: #788aa3; stroke-width: 1.3; opacity: .43; }
+.vp-target-links line[data-focus=true] { stroke: #4c6890; stroke-width: 2; opacity: 1; }
+
+.vp-last { --vp-label-width: 2.6rem; }
+.vp-last tbody tr:not(:last-child) { animation: vp-fade .5s forwards; }
+@keyframes vp-fade { to { opacity: .48; } }
+
+.vp-route-map { position: relative; padding: 0 0 1.15rem 1.15rem; }
+.vp-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 1.25rem 1.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* Read across the first row, back across the second, then across the last. */
+.vp-flow li:nth-child(4) { grid-area: 2 / 3; }
+.vp-flow li:nth-child(5) { grid-area: 2 / 2; }
+.vp-flow li:nth-child(6) { grid-area: 2 / 1; }
+.vp-flow button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .2rem;
+  width: 100%;
+  height: 100%;
+  min-height: 3.7rem;
+  padding: .5rem;
+  text-align: center;
+}
+.vp-route-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.vp-route-links > path { fill: none; stroke: #687e9e; stroke-width: 1.35; stroke-linejoin: round; }
+.vp-route-links .vp-feedback { stroke-dasharray: 4 3; }
+.vp-stage .vp-loop { margin: .35rem 0 0; text-align: center; color: #445679; }
+
+.vp-terms span, .vp-arrive { animation: ff-in .35s backwards; }
+.vp-score, .vp-diagram[data-stage="3"] .vp-z td[data-lit="true"] button { animation: ff-in .35s .46s backwards; }
+
+@container causal (max-width: 42rem) {
+  .vp-pair, .vp-product { grid-template-columns: minmax(0, 1fr); }
+}
+@container causal (max-width: 32rem) {
+  .vp-terms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vp-stage > figure > .vp-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .vp-flow { grid-template-columns: minmax(0, 1fr); gap: 1.15rem; }
+  .vp-flow li:nth-child(n) { grid-area: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vp-diagram * { animation-duration: 0s !important; animation-delay: 0s !important; }
+}

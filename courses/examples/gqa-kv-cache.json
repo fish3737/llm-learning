@@ -1,0 +1,71 @@
+{
+  "id": "gqa-kv-cache",
+  "stageId": "transformer",
+  "order": 2,
+  "title": "GQA 注意力与 KV Cache",
+  "subtitle": "分组键值共享 + Prefill/Decode 增量缓存手撕（示例已就绪）",
+  "interviewHot": true,
+  "status": "demo-ready",
+  "prerequisites": [
+    "rope-pos"
+  ],
+  "diagramKind": "tensor-flow",
+  "codeFilename": "gqa_kv_cache_scratch.py",
+  "diagramSteps": [
+    {
+      "id": "qkv-proj",
+      "badge": "BLOCK 01",
+      "label": "Q / KV 非对称线性投影",
+      "summary": "Query 使用 $H_q$ 个头，而 Key / Value 仅投影到 $H_{kv}$ 个头（$H_q$ 是 $H_{kv}$ 的整数倍），直接砍掉推理期 KV 显存占用。",
+      "tensorOrFormula": "$$\\begin{aligned}Q &: [B,L,H_q,D] \\\\ K,V &: [B,L,H_{kv},D] \\\\ H_q &= 8,\\quad H_{kv}=2\\end{aligned}$$",
+      "codeRange": [
+        5,
+        18
+      ]
+    },
+    {
+      "id": "kv-cache-append",
+      "badge": "BLOCK 02",
+      "label": "KV Cache 增量拼接",
+      "summary": "Decode 阶段每次仅输入 1 个新 Token，将新算出的 $k_t,v_t$ 追加至历史缓存末尾，避免 $O(L^2)$ 重复计算历史前缀。",
+      "tensorOrFormula": "$$\\begin{aligned}K_{\\mathrm{cache}}&=\\operatorname{concat}_{\\mathrm{seq}}(K_{\\mathrm{past}},K_{\\mathrm{cur}})\\\\ &:[B,L_{\\mathrm{past}}+L,H_{kv},D]\\end{aligned}$$",
+      "codeRange": [
+        19,
+        25
+      ]
+    },
+    {
+      "id": "repeat-kv",
+      "badge": "BLOCK 03",
+      "label": "分组广播对齐 (repeat_kv)",
+      "summary": "每组 $g=H_q/H_{kv}$ 个 Query 头共享同一份 K/V 头，通过维度展开对齐注意力矩阵乘法所需的头数。",
+      "tensorOrFormula": "$$[B,H_{kv},T,D]\\;\\xrightarrow{\\,g=4\\,}\\;[B,H_q,T,D]$$",
+      "codeRange": [
+        26,
+        31
+      ]
+    },
+    {
+      "id": "scaled-attn",
+      "badge": "BLOCK 04",
+      "label": "因果掩码注意力输出",
+      "summary": "计算缩放点积注意力并施加下三角因果掩码，聚合 Value 后经输出矩阵投影回隐藏维。",
+      "tensorOrFormula": "$$\\operatorname{Attn}(Q,K,V)=\\operatorname{softmax}\\!\\left(\\frac{QK^{\\mathsf T}}{\\sqrt D}+M_{\\mathrm{causal}}\\right)V$$",
+      "codeRange": [
+        32,
+        46
+      ]
+    }
+  ],
+  "fromScratchCode": "import math\nimport torch\nimport torch.nn as nn\n\nclass GroupedQueryAttention(nn.Module):\n    def __init__(self, dim: int, n_q_heads: int = 8, n_kv_heads: int = 2):\n        super().__init__()\n        assert n_q_heads > 0 and n_kv_heads > 0\n        assert dim % n_q_heads == 0 and n_q_heads % n_kv_heads == 0\n        self.n_q = n_q_heads\n        self.n_kv = n_kv_heads\n        self.n_rep = n_q_heads // n_kv_heads\n        self.head_dim = dim // n_q_heads\n        self.wq = nn.Linear(dim, n_q_heads * self.head_dim, bias=False)\n        self.wk = nn.Linear(dim, n_kv_heads * self.head_dim, bias=False)\n        self.wv = nn.Linear(dim, n_kv_heads * self.head_dim, bias=False)\n        self.out = nn.Linear(dim, dim, bias=False)\n\n    def update_kv_cache(self, k, v, past_kv=None):\n        if past_kv is not None:\n            k_past, v_past = past_kv\n            k = torch.cat([k_past, k], dim=1)\n            v = torch.cat([v_past, v], dim=1)\n        return k, v, (k, v)\n\n    def repeat_kv(self, x: torch.Tensor) -> torch.Tensor:\n        # x: [B, T, H_kv, D] -> 扩展共享组 -> [B, H_q, T, D]\n        B, T, H_kv, D = x.shape\n        x = x[:, :, :, None, :].expand(B, T, H_kv, self.n_rep, D)\n        return x.reshape(B, T, H_kv * self.n_rep, D).transpose(1, 2)\n\n    def forward(self, x: torch.Tensor, past_kv=None):\n        B, L, _ = x.shape\n        q = self.wq(x).view(B, L, self.n_q, self.head_dim).transpose(1, 2)\n        k = self.wk(x).view(B, L, self.n_kv, self.head_dim)\n        v = self.wv(x).view(B, L, self.n_kv, self.head_dim)\n        k, v, next_cache = self.update_kv_cache(k, v, past_kv)\n        k, v = self.repeat_kv(k), self.repeat_kv(v)\n        scores = (q @ k.transpose(-2, -1)) / math.sqrt(self.head_dim)\n        total = k.size(2)\n        q_pos = torch.arange(total - L, total, device=x.device)\n        k_pos = torch.arange(total, device=x.device)\n        scores = scores.masked_fill(k_pos[None, :] > q_pos[:, None], -torch.inf)\n        attn = torch.softmax(scores, dim=-1)\n        merged = (attn @ v).transpose(1, 2).reshape(B, L, -1)\n        return self.out(merged), next_cache",
+  "interviewQuestions": [
+    {
+      "question": "为什么大模型推理 Decode 阶段是 Memory-bound（访存受限），GQA 如何缓解？",
+      "keyPoints": "Decode 每次只算 1 个 token（矩阵乘退化为矩阵-向量乘），算术强度极低，瓶颈全在搬运历史 KV Cache；GQA 将 KV Cache 体积压缩为 MHA 的 H_kv / H_q。"
+    },
+    {
+      "question": "手撕 repeat_kv 时为什么用 expand + reshape 而不是 repeat？",
+      "keyPoints": "expand 只修改 stride 视图不立即复制底层显存，避免多余的中间张量分配。"
+    }
+  ]
+}

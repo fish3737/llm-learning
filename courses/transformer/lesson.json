@@ -1,0 +1,579 @@
+{
+  "id": "transformer",
+  "title": "从零手写 Transformer",
+  "steps": [
+    {
+      "id": "embedding",
+      "title": "词元与位置嵌入",
+      "formula": "\\mathbf{x}_p=\\underbrace{E_{\\mathrm{token}}[t_p]}_{\\text{词向量}}+\\underbrace{E_{\\mathrm{pos}}[p]}_{\\text{位置向量}}",
+      "lead": "把输入变成模型可以识别的东西",
+      "body": "我们用「猫爱吃鱼」这四个字，看一句话是怎么变成模型输入的。\n\n第一步是建立词表。这个例子按字切分，每个字就是一个token。我们给每个token分配一个固定的 ID，比如「猫」是 1，「爱」是 2，「吃」是 3，「鱼」是 4。这样，「猫爱吃鱼」就变成了四个编号 $[1,2,3,4]$。\n\n有了 ID，接下来就可以查词向量。模型里有一张词嵌入表，每个 ID 对应一行，每行有 $d$ 个可以通过训练调整的数。拿「猫」来说，用 ID 1 查表，取出的那一行就是「猫」的 $d$ 维词向量。本例中 $d=8$，四个字依次查表，就得到四个 8 维向量。到这里，一句话已经变成了一个 $4\\times8$ 的矩阵，模型可以对它做运算了。\n\n那为什么还要加入位置编码？再看「猫爱吃鱼」。「猫」在「吃」前面，「鱼」在「吃」后面，这个顺序关系到我们怎样理解谁在吃、吃的是什么。可是，刚才查「猫」的词向量时，我们用到的只有它的 ID。无论「猫」出现在一句话的哪个位置，查到的都是同一个词向量。我们还需要把「这个字在第几位」也放进它的表示里。\n\n具体怎么做？我们从 0 开始给位置编号，「猫、爱、吃、鱼」分别在位置 0、1、2、3。本课代码用一张可学习的位置表，为每个位置提供一个同样是 $d$ 维的向量。对于位置 $p$ 上的词元，我们取出它的词向量，再取出位置 $p$ 的位置向量，把两者逐维相加：\n\n跟着图算一格就很直观。「猫」在位置 0，它的词向量第一维约为 $0.927$，位置 0 的向量第一维约为 $0.133$，相加得到 $1.060$。其余七维也按相同方式相加，得到的仍是一个 8 维向量。\n\n所以，送进 Transformer 的第一行表示「第 0 位的猫」，第二行表示「第 1 位的爱」，接下来是「第 2 位的吃」和「第 3 位的鱼」。每一行都同时带着两份信息：这个字是什么，以及它在这句话的什么位置。",
+      "question": "M2-014",
+      "answer": "交换输入顺序时，没有位置信号的双向自注意力只会相应交换输出顺序。这里显式加上位置向量，让模型直接区分第一个字和第四个字。",
+      "prompt": "没有位置编码的注意力为什么难以表达顺序？",
+      "frames": [
+        {
+          "label": "查词向量",
+          "title": "查出四个 token 的词向量",
+          "line": "token_vectors =",
+          "description": "先读第一行：「猫」的 ID 为 1，查词表第 1 行得到八个特征。"
+        },
+        {
+          "label": "查位置向量",
+          "title": "读取位置 0 到 3 的向量",
+          "line": "position_vectors =",
+          "description": "位置从 0 开始计数。「猫」在第一个位置，取位置表第 0 行。"
+        },
+        {
+          "label": "逐维相加",
+          "title": "把两张表取出的向量逐维相加",
+          "line": "return token_vectors",
+          "description": "第一维：$0.927+0.133\\approx 1.060$。其余七维各自相加，输出仍是八维。"
+        },
+        {
+          "label": "正弦编码",
+          "title": "经典 Transformer 的固定位置编码",
+          "line": "angles =",
+          "description": "取 $d=8$。$d_0$、$d_1$ 的角度是 $p$，$d_2$、$d_3$ 的角度是 $p/10$。四条曲线共用位置轴，实线为正弦，虚线为余弦。\n$$\\begin{aligned}\n\\mathrm{PE}(p,2i)&=\\sin\\!\\left(\\frac{p}{10000^{2i/d}}\\right)\\\\[3pt]\n\\mathrm{PE}(p,2i+1)&=\\cos\\!\\left(\\frac{p}{10000^{2i/d}}\\right)\n\\end{aligned}$$"
+        }
+      ],
+      "layout": {
+        "formulaAfter": 5,
+        "diagramAfter": 6,
+        "excerpt": {
+          "after": 3,
+          "lineStarts": [
+            "self.token =",
+            "token_vectors ="
+          ]
+        }
+      }
+    },
+    {
+      "id": "heads",
+      "title": "Q、K、V 与多头注意力",
+      "formula": "A_h=\\operatorname{softmax}\\!\\left(\\frac{Q_h K_h^{\\mathsf T}}{\\sqrt{d_k}}\\right),\\qquad H_h=A_hV_h",
+      "lead": "跟着「猫爱吃鱼」手写多头注意力",
+      "body": "上一节把「猫爱吃鱼」变成了四个 8 维向量。进入注意力层时，归一化后的输入 $x$ 形状为 $[1,4,8]$。同一个字的向量经过三组不同的线性变换，分别得到 $Q$、$K$ 和 $V$。$Q$ 表示这个位置想找什么，$K$ 提供可以用来匹配的特征，$V$ 提供匹配后要取的内容。每个投影都有自己的权重和偏置，同一句话的四个位置共享这组参数。\n\n这里用两个头。对 Q、K、V 分别沿特征维切开，每个字的前四维给头 1，后四维给头 2。交换位置轴和头轴后，每个头手里都有四个字，只是每个字现在由这个头的 4 个数表示。\n\n在头 1 里，用「鱼」的 Q 和四个字的 K 分别做点积，除以 $\\sqrt{4}=2$，再沿这一行做 softmax。得到的四个权重表示「鱼」分别从四个位置取多少信息。用这组权重对四个 V 向量做加权和，就得到头 1 给「鱼」的 4 维输出。头 2 用自己的 Q、K、V 独立计算。\n\n把两个头中属于「鱼」的那一行取出来，依次拼成 8 维。输出投影用 8 组权重各算一个新特征，得到「鱼」最终的 8 维注意力输出。四个位置各有一行，所以 output 的形状是 $[1,4,8]$。另一个返回值 attn_weights 保留两个头各自的权重，形状是 $[1,2,4,4]$。",
+      "question": "M2-003",
+      "answer": "自注意力的 Q、K、V 都来自同一组隐藏状态，但使用三组不同的可学习投影。把权重拼成一个矩阵可以一次完成投影。",
+      "prompt": "Self-Attention中的Q、K、V分别由什么产生？",
+      "frames": [
+        {
+          "phase": "setup",
+          "label": "初始化",
+          "title": "__init__ 定义头数和四个线性层",
+          "description": "W_q、W_k、W_v、W_o 各有独立的权重和偏置。本例中，每层都把 8 维映射到 8 维。",
+          "line": "assert d_model %",
+          "endLine": "self.W_o =",
+          "emphasis": [
+            "self.d_k = d_model // num_heads"
+          ]
+        },
+        {
+          "phase": "project",
+          "label": "投影",
+          "title": "forward 从同一个 x 生成 Q、K 和 V",
+          "description": "三层各自读取每个字的完整 8 维。深色格标出「鱼」投影前后的第 1 维，Q、K、V 的形状都是 [1, 4, 8]。",
+          "line": "batch_size, seq_len, _ =",
+          "endLine": "V = self.W_v"
+        },
+        {
+          "phase": "split-view",
+          "label": "切分特征",
+          "title": "view 把每个字的 8 维分成两组",
+          "description": "① 和 ⑤ 标出「鱼」原来的第 1 和第 5 维。切开后，它们分别落在两个头的第一格。K 和 V 同样切分。",
+          "line": "Q = Q.view",
+          "endLine": "V = V.view",
+          "emphasis": [
+            "view(batch_size, seq_len, self.num_heads, self.d_k)"
+          ]
+        },
+        {
+          "phase": "split-transpose",
+          "label": "交换头轴",
+          "title": "transpose 把同一头的四个字放到一起",
+          "description": "交换位置轴和头轴后，每个头都有「猫、爱、吃、鱼」四行，每行保留这个头自己的 4 个数。",
+          "line": "Q = Q.view",
+          "endLine": "Q = Q.view",
+          "emphasis": [
+            "transpose(1, 2)"
+          ]
+        },
+        {
+          "phase": "scores",
+          "label": "算分数",
+          "title": "Q 乘 K 的转置，得到注意力分数",
+          "description": "[0, 0] 取样本 0 的头 1。用 Q 中「鱼」的一行点乘 Kᵀ 中「猫」的一列，除以 √4 得 −0.055。两头合起来，scores 的形状是 [1, 2, 4, 4]。",
+          "line": "scores =",
+          "endLine": "scores ="
+        },
+        {
+          "phase": "weights",
+          "label": "归一化",
+          "title": "softmax 把每一行分数变成权重",
+          "description": "dim=-1 沿最后一维计算。「鱼」这一行依次表示它给「猫、爱、吃、鱼」分配的权重。",
+          "line": "attn_weights =",
+          "endLine": "attn_weights ="
+        },
+        {
+          "phase": "values",
+          "label": "汇总 V",
+          "title": "权重矩阵乘 V，得到每个头的输出",
+          "description": "用「鱼」的权重行乘 V 的第 1 列（每个字的第一个数），得到 −0.051。再分别乘其余三列，就算齐了这一行的 4 维。",
+          "line": "attn_output = torch.matmul",
+          "endLine": "attn_output = torch.matmul"
+        },
+        {
+          "phase": "align",
+          "label": "按字排列",
+          "title": "把两个头的结果重新按字排列",
+          "description": "transpose 把位置轴换回前面。contiguous() 按这个顺序整理内存，形状和数值都保持一致，接下来就能用 view 拼接。",
+          "line": "attn_output = attn_output.transpose",
+          "endLine": ")",
+          "emphasis": [
+            "transpose(1, 2).contiguous()"
+          ]
+        },
+        {
+          "phase": "merge",
+          "label": "拼接两头",
+          "title": "view 把同一个字的两组 4 维拼成 8 维",
+          "description": "按字拼接。以「鱼」为例，头 1 的四个数占前四列，头 2 的四个数接在后四列。",
+          "line": "attn_output = attn_output.transpose",
+          "endLine": ")",
+          "emphasis": [
+            ".view(",
+            "batch_size, seq_len, self.d_model"
+          ]
+        },
+        {
+          "phase": "output",
+          "label": "输出投影",
+          "title": "W_o 把每个字的 8 维映射成新的 8 维",
+          "description": "W_o 的 8 组权重各算一个新特征。每组都对拼好的 8 个数加权求和，再加偏置。「鱼」一行的 −0.253 是第 1 组的结果。",
+          "line": "output = self.W_o",
+          "endLine": "output = self.W_o"
+        },
+        {
+          "phase": "return",
+          "label": "返回结果",
+          "title": "返回每个字的输出和每个头的权重",
+          "description": "output[0, 3, :] 是「鱼」的 8 维输出。attn_weights[0, 0, 3, :] 是头 1 给「猫、爱、吃、鱼」分配的 4 个权重。",
+          "line": "return output, attn_weights",
+          "endLine": "return output, attn_weights"
+        }
+      ],
+      "layout": {
+        "diagramAfter": 2,
+        "formulaAfter": 3
+      }
+    },
+    {
+      "id": "attention",
+      "title": "因果注意力",
+      "formula": "A=\\operatorname{softmax}_{\\rm row}\\!\\left(\\frac{QK^{\\mathsf T}}{\\sqrt{d_k}}+M\\right),\\qquad O=AV",
+      "lead": "因果注意力（Causal Attention）",
+      "body": "### 1. 为什么需要因果注意力？\n\n假设我们现在要训练一个能够逐字生成文本的语言模型，输入的句子是 **猫 爱 吃 鱼**。\n\n语言模型的任务是根据已经出现的文字，预测下一个字。当模型读到“猫”时，它需要预测“爱”；当模型读到“猫爱”时，它需要预测“吃”；当模型读到“猫爱吃”时，它需要预测“鱼”。\n\n但是，在训练 Transformer 时，我们通常会将整个句子同时输入模型，从而实现并行计算。\n\n这就产生了一个问题：如果每个字都能关注句子中的所有字，那么当模型利用“吃”所在位置预测下一个字时，它就已经能够看到后面的“鱼”了。这相当于在考试的时候提前看到了答案。\n\n为了防止这种信息泄露，我们引入了因果注意力。\n\n### 2. 什么是因果注意力？\n\n因果注意力规定：每个 Token 只能关注自己以及自己之前的 Token，而不能关注未来的 Token。\n\n- “猫”只能关注“猫”。\n- “爱”可以关注“猫、爱”。\n- “吃”可以关注“猫、爱、吃”。\n- “鱼”可以关注“猫、爱、吃、鱼”。\n\n这种限制保证了模型在训练时虽然可以并行处理整个序列，但每个位置获得的信息仍然符合从左到右生成文本的过程。\n\n### 3. 如何实现因果注意力？\n\n首先，我们仍然按照普通自注意力的计算方式，让每个位置的 Query 与所有位置的 Key 进行点积，并除以头维度的平方根，得到注意力分数。\n\n接下来，我们在 Softmax 之前加入一个因果掩码（Causal Mask）。对于当前位置及之前的位置，保留原来的注意力分数；对于未来的位置，将注意力分数替换为负无穷。\n\n为什么是负无穷，而不是零？\n\n因为 Softmax 会对每个分数进行指数运算。零的指数是 1，而当分数趋近于负无穷时，指数趋近于 0。用 $-\\infty$ 填入未来位置，它在 Softmax 分子中的贡献就是 0，归一化后的注意力权重也恰好为 0。\n\n### 4. 跟着“吃”计算一行注意力\n\n用当前模型的第一个注意力头来算。“吃”的 Query 与“猫、爱、吃、鱼”四个位置的 Key 依次做点积，得到约 [−0.730, −0.211, −1.064, −1.137]。\n\n当前注意力头的维度为 4。将每个点积除以 $\\sqrt{4}=2$，得到约 [−0.365, −0.106, −0.532, −0.569]。\n\n由于“鱼”位于“吃”的后面，我们将最后一个分数替换为负无穷，得到 [−0.365, −0.106, −0.532, −∞]。经过 Softmax 归一化，注意力权重约为 [0.3182, 0.4125, 0.2693, 0]。计算使用模型的完整精度，展示时再取近似值。\n\n可以看到，“吃”仍然能够从“猫、爱、吃”三个位置获取信息，但是完全无法获取“鱼”的信息。\n\n最后，我们使用这些注意力权重对各个位置的 Value 向量进行加权求和，得到“吃”在当前注意力头中的输出向量，约为 [−0.134, −0.199, −0.279, −0.014]。\n\n这个向量包含了当前及历史位置的上下文信息，但不包含未来 Token 的信息。这就是因果注意力的完整计算过程。",
+      "question": "M2-006",
+      "answer": "因果掩码屏蔽未来的键，保证预测时只能看到前缀。填充掩码屏蔽补齐长度的无效 token。本例样本等长，只使用因果掩码。",
+      "prompt": "Causal mask与padding mask分别阻止什么？",
+      "frames": [
+        {
+          "label": "可见范围",
+          "title": "为什么需要因果注意力",
+          "line": "q, k, v = project_qkv",
+          "endLine": "dots = q @",
+          "description": "训练时四个字一起输入。切换到因果注意力，可以看到预测下一个字时哪些连线会被切断。"
+        },
+        {
+          "label": "构建掩码",
+          "title": "构建因果掩码矩阵",
+          "line": "allowed = torch.ones",
+          "endLine": "allowed = torch.ones",
+          "description": "行是 Query，列是 Key。这是一张加性掩码 M。0 表示保留分数，−∞ 表示屏蔽未来位置。注意力权重还要在后面的 Softmax 中计算。"
+        },
+        {
+          "label": "点积与缩放",
+          "title": "计算与缩放注意力分数",
+          "line": "depth = q.size",
+          "endLine": "scores = dots /",
+          "description": "同一个 Query 向量与四个 Key 向量依次做点积，填入同一行。随后所有行都除以头维度的平方根。"
+        },
+        {
+          "label": "应用掩码",
+          "title": "应用因果掩码",
+          "line": "allowed = torch.ones",
+          "endLine": "masked_scores = scores.masked_fill",
+          "description": "允许的位置加 0，未来位置加 −∞。代码用 masked_fill 对未来位置直接填入 −∞，两种写法得到相同的分数。"
+        },
+        {
+          "label": "归一化",
+          "title": "Softmax 与权重归一化",
+          "line": "masked_scores = scores.masked_fill",
+          "endLine": "weights = masked_scores.softmax",
+          "description": "对照实验只替换未来位置的分数。填 0 时，指数运算把它变成 1，未来位置也会分走权重。"
+        },
+        {
+          "label": "矩阵乘法",
+          "title": "注意力矩阵与 Value 矩阵相乘",
+          "line": "output = weights @ v",
+          "endLine": "output = weights @ v",
+          "emphasis": [
+            "output = weights @ v"
+          ],
+          "description": "图中取第一个注意力头。weights 对应 A，v 对应 V，output 对应 O。O 的每一行都是一个字聚合上下文后的四维向量。之后模型会拼接各头并做输出投影。预测下一个字的概率要到词表投影和 Softmax 才得到。"
+        }
+      ],
+      "layout": {
+        "diagramAfter": 10,
+        "formulaAfter": 15
+      }
+    },
+    {
+      "id": "block",
+      "title": "残差连接",
+      "formula": "Y = X + F(X)",
+      "lead": "残差连接（Residual Connection）",
+      "body": "### 1. 为什么需要残差连接？\n\n在上一节中，我们通过注意力权重矩阵 A 与 Value 矩阵 V 相乘，得到了注意力输出。\n\n现在，每个 Token 都已经能够从其他允许关注的 Token 中获取上下文信息。\n\n但是，我们不应该直接使用注意力输出替换原来的输入向量。\n\n因为原来的向量本身就包含了有价值的信息，而注意力机制提供的是经过上下文聚合后得到的新信息。\n\n能不能让模型在保留原有信息传递路径的同时，将新获取的信息加入原来的表示中？\n\n这就是残差连接的基本思想。\n\n### 2. 残差连接如何计算？\n\n假设注意力子层的输入矩阵为 X，完整注意力子层的输出为 F(X)。\n\n普通的网络结构直接将 F(X) 作为输出，而残差连接则将原始输入与子层输出相加：\n\n这里的加法是逐元素相加，而不是矩阵乘法，也不是向量拼接。\n\n以「吃」为例，假设它原来的输入向量为 x₃，注意力子层的输出向量为 o₃，那么经过残差连接之后：\n\n$$y₃ = x₃ + o₃$$\n\n这样，新的向量既具有来自原始输入的直接信息路径，也融合了注意力机制提取的上下文信息。\n\n整个序列中的所有 Token 都执行相同的操作。\n\n### 3. 为什么叫作残差连接？\n\n普通神经网络需要直接学习从输入 X 到目标表示 H(X) 的映射。\n\n而引入残差连接之后：\n\n$$H(X) = X + F(X)$$\n\n也就是说：\n\n$$F(X) = H(X) − X$$\n\n网络可以将学习目标理解为：在原有表示的基础上，需要进行怎样的调整，才能得到更合适的表示。\n\n因此，F(X) 可以被理解为网络学习的残差或更新量。\n\n### 4. 残差连接有什么作用？\n\n当 Transformer 不断堆叠时，输入向量需要经过大量的注意力层和前馈网络。\n\n如果每一层都只能通过复杂的非线性变换传递信息，那么随着网络深度增加，信息传递与梯度传播可能变得更加困难。\n\n残差连接为信息和梯度提供了一条直接传播的路径。\n\n从反向传播的角度看：\n\n$$∂Y/∂X = I + ∂F(X)/∂X$$\n\n其中 I 是由残差连接产生的恒等映射项。\n\n即使子层的梯度较小，梯度仍然具有通过恒等路径传播的机会。这有助于深层神经网络的训练。\n\n### 5. 残差连接会改变向量维度吗？\n\n不会。\n\n由于残差连接需要执行逐元素相加，因此参与相加的两个矩阵必须具有相同的形状。\n\n如果输入矩阵 X 的形状为 4 × d_model，那么注意力子层的最终输出也必须是 4 × d_model。\n\n相加之后，输出矩阵的形状仍然是 4 × d_model。\n\n这也是 Transformer 能够不断堆叠多个 Block 的重要结构条件。\n\n残差连接的核心思想不是重新生成一个完全不同的表示，而是在原有表示的基础上学习新的信息和调整。",
+      "question": "M2-008",
+      "answer": "FFN 的两次线性映射和激活都作用于最后一维，各位置共享其参数。前馈层改变特征，注意力负责跨位置聚合。",
+      "prompt": "Transformer的FFN为什么按位置独立作用？",
+      "frames": [
+        {
+          "label": "原始输入",
+          "title": "注意力之后，原始输入去了哪里？",
+          "line": "update, weights = self.attention",
+          "endLine": "update, weights = self.attention",
+          "emphasis": [
+            "self.attention(self.norm1(x))"
+          ],
+          "description": "这里的 F(X) 已完成各个头的拼接和输出投影。"
+        },
+        {
+          "label": "两条路径",
+          "title": "建立残差连接",
+          "line": "update, weights = self.attention",
+          "endLine": "x = x + update",
+          "emphasis": [
+            "x = x + update"
+          ],
+          "description": "橙色分支先做 LayerNorm₁ 再进入注意力。蓝色旁路直接把 X 送到加法节点。"
+        },
+        {
+          "label": "逐元素相加",
+          "title": "输入矩阵与注意力更新量相加",
+          "line": "x = x + update",
+          "endLine": "x = x + update",
+          "emphasis": [
+            "x = x + update"
+          ],
+          "description": "每一格只读取两个矩阵中相同行、相同列的数值。"
+        },
+        {
+          "label": "向量相加",
+          "title": "残差连接究竟改变了什么？",
+          "line": "x = x + update",
+          "endLine": "x = x + update",
+          "emphasis": [
+            "x = x + update"
+          ],
+          "description": "「吃」的八个特征分别加上对应的注意力更新量，得到输出矩阵的第三行。"
+        },
+        {
+          "label": "信息与梯度",
+          "title": "深层网络中的信息与梯度传播",
+          "line": "x = x + update",
+          "endLine": "x = x + update",
+          "emphasis": [
+            "x = x + update"
+          ],
+          "description": "多层结构用于说明堆叠时的传播路径。每个残差子层都保留一条恒等支路。"
+        }
+      ],
+      "layout": {
+        "formulaAfter": 10,
+        "diagramAfter": 15
+      }
+    },
+    {
+      "id": "layernorm",
+      "title": "层归一化",
+      "lead": "层归一化（Layer Normalization）",
+      "body": "### 1. 为什么需要层归一化？\n\n在前面的计算中，输入向量经过注意力机制与残差连接，形成了新的特征表示。\n\n但是，随着 Transformer Block 不断堆叠，向量会反复经历矩阵乘法、非线性变换和残差相加。这些操作可能导致不同层中特征的数值尺度发生变化。\n\n如果数值尺度不稳定，就可能增加模型训练的难度。\n\n因此，我们引入层归一化，对特征进行标准化，使后续网络能够在相对稳定的数值尺度下进行计算。\n\n### 2. 层归一化究竟是对什么进行归一化？\n\n继续使用「猫、爱、吃、鱼」作为输入序列。\n\n假设当前输入矩阵的形状为 \\(4 \\times d_{\\mathrm{model}}\\)，其中每一行代表一个 Token，每一列代表一个特征维度。\n\n层归一化并不是对整个矩阵统一计算均值和方差，而是对每个 Token 的特征向量分别进行计算。\n\n例如，在对「吃」进行层归一化时，只需要使用「吃」所在行的所有特征数值，不需要使用「猫、爱、鱼」所在行的数值。\n\n因此，每一个 Token 都拥有自己独立计算的均值和方差。\n\n### 3. 第一步：计算均值\n\n假设当前 Token 的输入向量为 \\(x\\)，共有 \\(d_{\\mathrm{model}}\\) 个特征维度。\n\n首先，对向量中的所有元素求平均值：\n\n\\[\\mu=\\frac{\\sum_i x_i}{d_{\\mathrm{model}}}\\]\n\n均值反映了当前向量中特征数值的整体中心位置。\n\n### 4. 第二步：计算方差\n\n接下来，计算每个元素与均值之间的差，并将差值平方后求平均：\n\n\\[\\sigma^2=\\frac{\\sum_i (x_i-\\mu)^2}{d_{\\mathrm{model}}}\\]\n\n方差反映了当前向量中的数值围绕均值的分散程度。\n\n方差越大，说明向量中的数值分布越分散。\n\n### 5. 第三步：标准化\n\n在获得均值与方差之后，对向量中的每个元素进行如下变换：\n\n减去均值，使向量中的数值以零为中心。\n\n除以标准差，使数值的整体尺度得到调整。\n\n其中 \\(\\varepsilon\\) 是一个很小的常数，用来防止分母为零，并提高数值计算的稳定性。\n\n标准化后的向量均值为零，方差通常接近 1。\n\n### 6. 第四步：可学习的缩放与平移\n\n但是，如果所有向量都只能保持固定的均值和方差，也可能限制模型的表达能力。\n\n因此，Layer Normalization 还引入了两组可学习参数：\n\n\\(\\gamma\\)：缩放参数。\n\n\\(\\beta\\)：平移参数。\n\n最终输出为：\n\n\\[y_i=\\gamma_i\\hat{x}_i+\\beta_i\\]\n\n\\(\\gamma\\) 和 \\(\\beta\\) 都具有 \\(d_{\\mathrm{model}}\\) 个元素，与输入向量的特征维度一一对应。\n\n所有 Token 共享同一组 \\(\\gamma\\) 和 \\(\\beta\\)，但每个 Token 分别计算自己的均值和方差。\n\n这使模型既能够利用标准化带来的数值稳定性，又能够通过训练调整特征的尺度和偏移。\n\n注意，经过 \\(\\gamma\\) 和 \\(\\beta\\) 变换后的最终输出，不一定仍然具有零均值和单位方差。\n\n### 7. 层归一化会改变向量维度吗？\n\n不会。\n\n输入矩阵为 \\(4 \\times d_{\\mathrm{model}}\\)，输出矩阵仍然为 \\(4 \\times d_{\\mathrm{model}}\\)。\n\n层归一化只改变特征的数值分布，不改变 Token 数量，也不改变特征维度。\n\n同时，由于每个 Token 独立进行归一化，因此层归一化不会在不同 Token 之间传递信息，也不会破坏因果注意力建立的因果约束。",
+      "formula": "\\hat{x}_i=\\frac{x_i-\\mu}{\\sqrt{\\sigma^2+\\varepsilon}}",
+      "layout": {
+        "diagramAfter": 11,
+        "formulaAfter": 23
+      },
+      "frames": [
+        {
+          "label": "计算范围",
+          "title": "每个字各算一组均值和方差",
+          "line": "normalized = norm2(residual)",
+          "endLine": "normalized = norm2(residual)",
+          "emphasis": [
+            "normalized = norm2(residual)"
+          ],
+          "description": "上一节的残差矩阵进入第二个 LayerNorm。每一行独立沿特征维度计算。"
+        },
+        {
+          "label": "中心化",
+          "title": "减去这一行的均值",
+          "line": "mean = x.mean",
+          "endLine": "centered = x - mean",
+          "emphasis": [
+            "mean = x.mean"
+          ],
+          "description": "同一行的每一维都平移相同距离。"
+        },
+        {
+          "label": "方差",
+          "title": "从偏差平方得到方差和标准差",
+          "line": "var = x.var",
+          "endLine": "var = x.var",
+          "emphasis": [
+            "var = x.var"
+          ],
+          "description": "方差取所有特征的平均平方偏差，分母是特征数。"
+        },
+        {
+          "label": "标准化",
+          "title": "每一行除以自己的尺度",
+          "line": "normalized = centered",
+          "endLine": "normalized = centered",
+          "emphasis": [
+            "normalized = centered"
+          ],
+          "description": "点选矩阵中的数值，查看同一个特征从输入到标准化的计算。"
+        },
+        {
+          "label": "缩放与平移",
+          "title": "每一列共享一对缩放与平移参数",
+          "line": "output = gamma",
+          "endLine": "output = gamma",
+          "emphasis": [
+            "output = gamma"
+          ],
+          "description": "γ、β 由模型训练学习。这里手动修改只用于教学演示。"
+        },
+        {
+          "label": "逐位置实验",
+          "title": "修改「吃」的一维，观察四行输出",
+          "line": "normalized = norm2(residual)",
+          "endLine": "normalized = norm2(residual)",
+          "emphasis": [
+            "normalized = norm2(residual)"
+          ],
+          "description": "LayerNorm 的输出送入 FFN。第二次残差相加使用归一化之前的残差流。"
+        }
+      ]
+    },
+    {
+      "id": "ffn",
+      "title": "前馈网络",
+      "lead": "前馈网络（Feed-Forward Network）",
+      "formula": "FFN(X) = σ(XW₁ + b₁)W₂ + b₂",
+      "body": "### 1. 为什么有了注意力机制，还需要前馈网络？\n\n经过前面的注意力机制与残差连接，每个 Token 都已经获得了融合上下文信息的表示。\n\n例如，「吃」这个 Token 的向量已经包含了来自「猫、爱、吃」的信息。\n\n但是，获取信息并不等同于充分处理这些信息。\n\n注意力机制主要负责不同 Token 之间的信息交互，而前馈网络则负责对每个 Token 内部的特征进行进一步的变换和处理。\n\n因此，Transformer 中存在两种不同类型的信息处理过程：\n\n注意力机制：在不同 Token 之间交换和聚合信息。\n\n前馈网络：对单个 Token 内部的特征进行非线性变换。\n\n两者结合，使模型既能够理解上下文关系，也能够学习复杂的特征表示。\n\n### 2. 前馈网络的基本结构\n\n标准 Transformer 中的前馈网络通常由两个线性层和中间的非线性激活函数组成。\n\n其计算公式为：\n\n其中：\n\nW₁ 是第一个线性层的权重矩阵。\n\nW₂ 是第二个线性层的权重矩阵。\n\nb₁ 和 b₂ 是对应的偏置向量。\n\nσ 是非线性激活函数，例如 ReLU 或 GELU。\n\n整个计算可以划分为三个步骤：\n\n首先，将输入向量映射到一个通常更高维的特征空间。\n\n然后，通过非线性激活函数对特征进行变换。\n\n最后，将高维特征重新映射回模型原来的隐藏维度。\n\n### 3. 第一个线性层：升维\n\n假设模型的隐藏维度为 d_model，前馈网络的中间维度为 d_ff。\n\n输入矩阵 X 的形状为 4 × d_model。\n\n通过第一个线性层：\n\n$$Z₁ = XW₁ + b₁$$\n\n其中 W₁ 的形状为 d_model × d_ff。\n\n计算之后，Z₁ 的形状变为 4 × d_ff。\n\n例如，假设模型隐藏维度为 8，前馈网络的中间维度为 32，那么每个 Token 的向量都会从 8 维扩展到 32 维。\n\n升维使网络能够使用更多中间特征来表达和处理输入信息。\n\n### 4. 激活函数：引入非线性\n\n如果前馈网络只包含两个线性层，那么无论中间维度有多大，这两个线性变换最终都可以合并为一个仿射变换。\n\n因此，我们需要在两个线性层之间加入非线性激活函数：\n\n$$H = σ(Z₁)$$\n\n激活函数对每个元素独立进行非线性变换，使网络能够学习更加复杂的特征关系。\n\n例如，ReLU 会将负数变为零，并保留正数。\n\nGELU 则使用更加平滑的方式调节不同输入值。\n\n经过激活函数之后，矩阵的形状不变，仍然是 4 × d_ff。\n\n### 5. 第二个线性层：降维\n\n接下来，将激活后的高维特征输入第二个线性层：\n\n$$Z₂ = HW₂ + b₂$$\n\n其中 W₂ 的形状为 d_ff × d_model。\n\n经过计算，矩阵的形状重新变为 4 × d_model。\n\n到这里，前馈网络已经完成了升维、非线性变换和降维的全过程。\n\n注意，虽然输出维度与原来的输入维度相同，但是向量中的数值及其所表示的特征已经发生了变化。\n\n### 6. 前馈网络与注意力机制有什么区别？\n\n前馈网络具有一个非常重要的特点：它不会在不同 Token 之间交换信息。\n\n在处理「吃」对应的向量时，前馈网络只使用该位置的输入向量，不直接读取「猫」「爱」或「鱼」对应的其他行。\n\n但是，所有 Token 使用的是同一套前馈网络参数。\n\n因此，前馈网络也被称为逐位置前馈网络（Position-wise Feed-Forward Network）。\n\n这里的逐位置并不是说每个位置都有一个独立训练的网络，而是同一个网络分别作用在每一个位置上。\n\n### 7. 再次进行残差连接\n\n前馈网络计算完成后，我们再次使用上一节介绍的残差连接。\n\n将进入前馈子层之前的残差流表示与前馈网络的输出逐元素相加，得到更新后的表示。\n\n这样，一个 Token 首先通过注意力机制获取上下文信息，再通过前馈网络对内部特征进行非线性变换。\n\n在实际 Transformer Block 中，注意力子层与前馈子层还会配合 Layer Normalization，具体顺序取决于模型的架构设计。\n\n这就是 Transformer Block 中两种核心计算模块的分工：注意力机制负责 Token 之间的信息交互，前馈网络负责 Token 内部的特征处理。",
+      "layout": {
+        "formulaAfter": 12,
+        "diagramAfter": 21
+      },
+      "frames": [
+        {
+          "label": "信息路径",
+          "title": "注意力与前馈网络",
+          "line": "delta = ffn(x)",
+          "endLine": "delta = ffn(x)",
+          "emphasis": [
+            "delta = ffn(x)"
+          ],
+          "description": "选择一个字，对照它在两种计算中能直接读取哪些位置。"
+        },
+        {
+          "label": "整体结构",
+          "title": "从残差流进入 FFN",
+          "line": "x = ffn_input(residual, norm2)",
+          "endLine": "x = ffn_input(residual, norm2)",
+          "emphasis": [
+            "x = ffn_input(residual, norm2)"
+          ],
+          "description": "先对每一行的特征做 LayerNorm，再进入两个线性层和 GELU。"
+        },
+        {
+          "label": "升维",
+          "title": "第一个线性层 · 升维",
+          "line": "z1 = expand(x)",
+          "endLine": "z1 = expand(x)",
+          "emphasis": [
+            "z1 = expand(x)"
+          ],
+          "description": "PyTorch 按「输出维 × 输入维」存储 Linear.weight。图中 W₁ 是 expand.weight.T，每一列对应一个输出特征。偏置沿四个位置广播。"
+        },
+        {
+          "label": "激活",
+          "title": "GELU 如何改变一个数",
+          "line": "h = activate(z1)",
+          "endLine": "h = activate(z1)",
+          "emphasis": [
+            "h = activate(z1)"
+          ],
+          "description": "点选 Z₁ 或 H 中的一个元素，在 GELU 曲线上查看同一位置的输入和输出。"
+        },
+        {
+          "label": "降维",
+          "title": "第二个线性层 · 降维",
+          "line": "z2 = project(h)",
+          "endLine": "z2 = project(h)",
+          "emphasis": [
+            "z2 = project(h)"
+          ],
+          "description": "W₂ 是 project.weight.T。每一列读取全部中间特征，再加上这一列的偏置。"
+        },
+        {
+          "label": "逐位置",
+          "title": "修改「吃」的一项输入",
+          "line": "delta = ffn(x)",
+          "endLine": "delta = ffn(x)",
+          "emphasis": [
+            "delta = ffn(x)"
+          ],
+          "description": "只改 norm2 之后的 FFN 直接输入，四个位置仍使用同一套参数。对照原输出，观察哪些行发生了变化。"
+        },
+        {
+          "label": "回到残差流",
+          "title": "第二次相加与完整解码块",
+          "line": "return residual + delta",
+          "endLine": "return residual + delta",
+          "emphasis": [
+            "return residual + delta"
+          ],
+          "description": "旁路保留第一次相加的残差流。点击结构图中的模块可以回到对应计算。"
+        }
+      ]
+    },
+    {
+      "id": "logits",
+      "title": "词表投影与下一个 Token 预测",
+      "lead": "词表投影与下一个 Token 预测（Vocabulary Projection）",
+      "formula": "Z=HW_{\\mathrm{vocab}}+b",
+      "body": "### 1. Transformer 最终输出的是什么？\n\n经过多个 Transformer Block 之后，每个 Token 都拥有一个融合了上下文信息的隐藏向量。\n\n继续使用「猫、爱、吃、鱼」作为输入序列。\n\n假设最后一个 Transformer Block 输出的矩阵为 H，其形状为：\n\n\\(4 \\times d_{\\mathrm{model}}\\)\n\n矩阵中的每一行都是对应 Token 的最终隐藏表示。\n\n但是，这些隐藏向量仍然只是模型内部的特征表示，并不是我们能够直接阅读的文字，也不是词表上的预测概率。\n\n那么，模型究竟是如何从这些数字中预测出下一个 Token 的呢？\n\n这就需要最后一个模块：词表投影，也称为语言模型输出头（Language Modeling Head，LM Head）。\n\n### 2. 为什么需要词表投影？\n\n假设模型的隐藏维度为 8，而词表中共有 10000 个 Token。\n\n那么，每个位置经过 Transformer 之后得到的是一个 8 维向量。\n\n但是，如果我们希望模型预测下一个 Token，就需要让模型为词表中的 10000 个候选 Token 分别提供一个分数。\n\n因此，我们需要将一个 8 维的隐藏向量转换成一个 10000 维的分数向量。\n\n这个过程就是词表投影。\n\n### 3. 词表投影如何计算？\n\n词表投影本质上是一个线性层。\n\n假设 Transformer 的最终隐藏表示为 H，词表投影权重矩阵为 \\(W_{\\mathrm{vocab}}\\)。\n\n那么：\n\n其中：\n\nH 的形状为 \\(4 \\times d_{\\mathrm{model}}\\)。\n\n\\(W_{\\mathrm{vocab}}\\) 的形状为 \\(d_{\\mathrm{model}}\\times |\\mathcal V|\\)。\n\n如果模型使用偏置，b 的形状为 \\(|\\mathcal V|\\)。\n\n最终输出矩阵 Z 的形状为 \\(4\\times |\\mathcal V|\\)。\n\n这意味着，每个 Token 原本对应一个 \\(d_{\\mathrm{model}}\\) 维的隐藏向量，经过词表投影之后，变成了一个 \\(|\\mathcal V|\\) 维的分数向量。\n\n每个分数对应词表中的一个候选 Token。\n\n这些未经归一化的预测分数称为 Logits。\n\n### 4. 一个 Logit 究竟是如何得到的？\n\n以「吃」所在的位置为例。\n\n假设其最终隐藏向量为 h₃。\n\n词表中的每一个候选 Token，在输出权重矩阵中都对应一个权重向量。\n\n例如，「鱼」对应一个权重向量 w鱼，「饭」对应另一个权重向量 w饭。\n\n将 h₃ 与这些权重向量分别进行点积，就能够得到每个候选 Token 的 Logit。\n\n\\[z_{\\text{鱼}}=h_3\\cdot w_{\\text{鱼}}+b_{\\text{鱼}}\\]\n\n\\[z_{\\text{饭}}=h_3\\cdot w_{\\text{饭}}+b_{\\text{饭}}\\]\n\n模型需要对词表中的所有候选 Token 执行类似的计算。\n\n通常，某个 Token 的 Logit 越高，说明在当前位置预测它的相对倾向越强。\n\n这些输出权重向量都是通过模型训练学习得到的。\n\n### 5. Logits 如何转换为预测概率？\n\nLogits 可以是正数，也可以是负数，而且它们的和并不等于 1。\n\n因此，为了得到词表上的概率分布，我们需要再次使用 Softmax。\n\n\\[P(\\mathrm{token}_i)=\\frac{\\exp(z_i)}{\\sum_j\\exp(z_j)}\\]\n\n这里的 Softmax 与此前注意力机制中的 Softmax 在数学形式上相同，但它们归一化的对象完全不同。\n\n注意力机制中的 Softmax，是在不同输入位置之间分配注意力权重。\n\n词表投影后的 Softmax，是在词表中的所有候选 Token 之间分配预测概率。\n\n经过 Softmax 之后，每个候选 Token 的概率都在 0 到 1 之间，整个词表上的概率之和等于 1。\n\n### 6. 为什么每个位置都在预测下一个 Token？\n\n假设训练时输入的序列为：\n\n猫 爱 吃 鱼\n\n那么，模型各个位置的预测任务分别是：\n\n「猫」所在的位置预测「爱」。\n\n「爱」所在的位置预测「吃」。\n\n「吃」所在的位置预测「鱼」。\n\n「鱼」所在的位置预测其后的 Token（如果存在）。\n\n这就是自回归语言模型的下一个 Token 预测任务。\n\n需要特别注意，输入位置上的 Token 与该位置需要预测的目标 Token 并不是同一个，而是相差一个位置。\n\n此前学习的因果注意力正是为了保证模型无法提前获取这些预测目标的信息。\n\n训练时，我们可以并行计算所有位置的预测结果，并使用真实的下一个 Token 计算交叉熵损失。\n\n### 7. 模型如何真正生成文字？\n\n假设现在输入给模型的内容只有：\n\n猫 爱 吃\n\n模型经过 Embedding、Transformer Block 和词表投影之后，会在每一个输入位置产生一个词表概率分布。\n\n但在生成过程中，我们只需要使用最后一个位置，也就是「吃」所在位置的预测结果。\n\n假设词表中概率最高的 Token 是「鱼」，那么模型可以选择「鱼」作为下一个生成的 Token。\n\n接下来，将「鱼」添加到原来的序列末尾：\n\n猫 爱 吃 鱼\n\n模型继续根据更新后的序列预测下一个 Token。\n\n这个过程不断重复，最终形成完整的文本。\n\n需要注意，实际语言模型不一定每次都选择概率最高的 Token，也可以根据概率分布进行采样，从而生成更加多样化的文本。\n\n这就是大语言模型逐个 Token 生成文本的基本过程。",
+      "layout": {
+        "diagramAfter": 9,
+        "formulaAfter": 19
+      },
+      "frames": [
+        {
+          "label": "隐藏表示",
+          "title": "从隐藏表示到词表",
+          "line": "h = self.norm(hidden)",
+          "endLine": "logits = self.readout(h)",
+          "emphasis": [
+            "h = self.norm(hidden)"
+          ],
+          "description": "最后一次 LayerNorm 逐行处理 Block 输出。H 的列是隐藏特征，LM Head 的输出列对应词表中的候选 Token。"
+        },
+        {
+          "label": "词表投影",
+          "title": "把隐藏矩阵投影到词表",
+          "line": "logits = self.readout(h)",
+          "endLine": "logits = self.readout(h)",
+          "emphasis": [
+            "logits = self.readout(h)"
+          ],
+          "description": "本模型的隐藏宽度和词表大小恰好都是 8。线性层为每一行加上同一组词表偏置。"
+        },
+        {
+          "label": "单个分数",
+          "title": "跟着「吃」计算一个 Logit",
+          "line": "w = self.readout.weight",
+          "endLine": "return h[:, position]",
+          "emphasis": [
+            "w = self.readout.weight"
+          ],
+          "description": "点选任意输出格，可以沿着一个输入位置和一个候选 Token 核对点积。"
+        },
+        {
+          "label": "预测概率",
+          "title": "对整行词表分数做 Softmax",
+          "line": "return torch.softmax(logits",
+          "endLine": "return torch.softmax(logits",
+          "emphasis": [
+            "return torch.softmax(logits"
+          ],
+          "description": "每行独立归一化。候选排序、搜索和条形图共用整张词表的概率。"
+        },
+        {
+          "label": "预测目标",
+          "title": "每个位置预测哪个字？",
+          "line": "return torch.softmax(logits",
+          "endLine": "return torch.softmax(logits",
+          "emphasis": [
+            "return torch.softmax(logits"
+          ],
+          "description": "训练样例是「猫爱吃鱼。」。四个位置可以同时预测，但每行只使用截至当前位置的前缀。"
+        },
+        {
+          "label": "逐字生成",
+          "title": "从「猫爱吃」开始生成",
+          "line": "context = ids[:,",
+          "endLine": "return torch.cat",
+          "emphasis": [
+            "context = ids[:,",
+            "next_logits =",
+            "probs =",
+            "next_token ="
+          ],
+          "description": "演示使用模型的初始参数。每次选择最后一个位置概率最高的 Token，生成结果可能不连贯。"
+        },
+        {
+          "label": "前向传播",
+          "title": "回顾完整的前向传播",
+          "line": "hidden, weights = self.block",
+          "endLine": "return logits, weights",
+          "emphasis": [
+            "hidden, weights = self.block"
+          ],
+          "description": "点击模块可回到对应图解。生成一个 Token 后，新序列会成为下一轮的输入。"
+        }
+      ]
+    }
+  ],
+  "attention": [
+    [
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0.5194579362869263,
+      0.48054203391075134,
+      0,
+      0
+    ],
+    [
+      0.31822672486305237,
+      0.41246068477630615,
+      0.2693125903606415,
+      0
+    ],
+    [
+      0.3270843029022217,
+      0.24704402685165405,
+      0.22577112913131714,
+      0.20010052621364594
+    ]
+  ],
+  "lastLogits": [
+    -0.7167088985443115,
+    0.008421242237091064,
+    -1.5933105945587158,
+    -0.2853338122367859,
+    0.16705766320228577,
+    0.1337411105632782,
+    -0.30327093601226807,
+    0.063425712287426
+  ],
+  "intro": "用「猫爱吃鱼」拆解一个小型解码器，跟着同一组张量读完前向传播，再预测下一个 Token。"
+}
