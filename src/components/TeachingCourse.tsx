@@ -1,5 +1,6 @@
 import { Equation, MathText } from "./CourseMath";
 import { Fragment, useMemo, useState } from "react";
+import { sitePath } from "../paths";
 import { LessonCode, type CodeScope } from "./LessonCode";
 import {
   ArrowLeft,
@@ -124,7 +125,7 @@ export function TeachingCourse({
   });
   return (
     <div className="course-reader">
-      <a className="backlink" href="/">
+      <a className="backlink" href={sitePath("/")}>
         <ArrowLeft size={15} /> 学习路线
       </a>
       <div className="lesson-heading">
@@ -139,7 +140,7 @@ export function TeachingCourse({
           {editable && <CourseEditor target="lesson" title="编辑课程信息" fields={[["title","课程名",course.title],["intro","简介",course.intro]]} />}
         <a
           className="button secondary"
-          href="/downloads/tiny_transformer.py"
+          href={sitePath("/downloads/tiny_transformer.py")}
           download
         >
           <Download size={16} /> 下载完整代码
@@ -208,7 +209,7 @@ export function TeachingCourse({
             下一节 <ArrowRight size={16} />
           </button>
         ) : (
-          <a className="button dark" href="/">
+          <a className="button dark" href={sitePath("/")}>
             返回路线
           </a>
         )}

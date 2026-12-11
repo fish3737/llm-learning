@@ -16,6 +16,7 @@ import { roadmapNodes, roadmapStages } from "./data/roadmapSkeleton";
 import { LessonWorkbench } from "./components/LessonWorkbench";
 import { LearningRoute } from "./components/LearningRoute";
 import { TeachingCourse, type Course } from "./components/TeachingCourse";
+import { pageRoute, sitePath } from "./paths";
 import type { StageId } from "./types/schema";
 
 const lab = "https://github.com/fish3737/llm-lab";
@@ -34,7 +35,8 @@ const stageNames: Record<StageId, string> = {
   harness: "Agent 工程与评测",
 };
 async function api<T>(path: string): Promise<T> {
-  const r = await fetch(path);
+  const resource = import.meta.env.MODE === "pages" ? path + ".json" : path;
+  const r = await fetch(sitePath(resource));
   if (!r.ok) throw Error("请求失败");
   return r.json();
 }
@@ -46,19 +48,20 @@ if (legacy) {
   history.replaceState(
     null,
     "",
-    node?.status === "demo-ready"
+    sitePath(node?.status === "demo-ready"
       ? "/examples/" + node.id
       : node
         ? "/?stage=" + node.stageId + "#catalog"
-        : "/",
+        : "/"),
   );
 }
 const locationURL = new URL(window.location.href);
-const isHome = locationURL.pathname === "/";
-const isCourse = locationURL.pathname === "/courses/transformer";
+const route = pageRoute(locationURL.pathname);
+const isHome = route === "/";
+const isCourse = route === "/courses/transformer";
 const example = roadmapNodes.find(
   (n) =>
-    n.status === "demo-ready" && locationURL.pathname === "/examples/" + n.id,
+    n.status === "demo-ready" && route === "/examples/" + n.id,
 );
 const requestedStage = roadmapStages.find(
   (s) => s.id === locationURL.searchParams.get("stage"),
@@ -124,7 +127,7 @@ function Home() {
                 {open && (
                   <div className="topic-list">
                     {stage.id === "transformer" && (
-                      <a href="/courses/transformer" className="topic featured">
+                      <a href={sitePath("/courses/transformer")} className="topic featured">
                         <BookOpenCheck size={16} />
                         <b>从零手写 Transformer</b>
                         <ChevronRight size={15} />
@@ -134,7 +137,7 @@ function Home() {
                       n.status === "demo-ready" ? (
                         <a
                           className="topic"
-                          href={"/examples/" + n.id}
+                          href={sitePath("/examples/" + n.id)}
                           key={n.id}
                         >
                           <SquareCode size={16} />
@@ -206,7 +209,7 @@ export default function App() {
   return (
     <>
       <header className="topbar">
-        <a className="brand" href="/" aria-label="llm-learning 首页">
+        <a className="brand" href={sitePath("/")} aria-label="llm-learning 首页">
           <span className="brand-icon"><Layers3 size={23}/></span>
           <strong>llm-learning</strong>
         </a>
@@ -241,15 +244,15 @@ export default function App() {
               editable={editable}
               node={example}
               onBackToMap={() =>
-                location.assign("/?stage=" + example.stageId + "#catalog")
+                location.assign(sitePath("/?stage=" + example.stageId + "#catalog"))
               }
-              onSelectNode={(id) => location.assign("/examples/" + id)}
+              onSelectNode={(id) => location.assign(sitePath("/examples/" + id))}
             />
           )}
           {!isHome && !isCourse && !example && (
             <div className="page-heading">
               <h1>课程不存在</h1>
-              <a className="button secondary" href="/">
+              <a className="button secondary" href={sitePath("/")}>
                 返回学习路线
               </a>
             </div>

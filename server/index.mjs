@@ -1,17 +1,12 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
 import { localAuthor, saveChanges } from "./author.mjs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assembleCourse, courseResponse, isPage } from "./course.mjs";
+import { courseResponse, isPage } from "./course.mjs";
+import { loadCourse } from "./load-course.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const folder = join(root, "courses/transformer");
-function loadCourse() {
-  const read = name => readFileSync(join(folder, name), "utf8");
-  return assembleCourse(JSON.parse(read("lesson.json")), read("tiny_transformer.py"), JSON.parse(read("trace.json")), read("multi_head_attention.py"));
-}
 const initialCourse = loadCourse();
 const types = {
   ".js": "text/javascript",

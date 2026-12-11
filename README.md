@@ -2,7 +2,7 @@
 
 面向算法岗的中文教学网站。点选首页路线图上的阶段，可以展开对应的课程与代码示例。访客直接阅读，课程服务采用只读 API。
 
-[打开公开教学站](https://llm-lab-academy.neatpitch17.chatgpt.site/) · [第二节 · Q、K、V 与多头注意力](https://llm-lab-academy.neatpitch17.chatgpt.site/courses/transformer#heads)
+[打开学习路线](https://fish3737.github.io/llm-learning/) · [从零手写 Transformer](https://fish3737.github.io/llm-learning/courses/transformer/) · [直接学习多头注意力](https://fish3737.github.io/llm-learning/courses/transformer/#heads)
 
 ## 从零手写 Transformer
 
@@ -30,7 +30,9 @@ docker build -t llm-academy .
 docker run -d --name llm-academy --restart unless-stopped -p 4173:4173 llm-academy
 ```
 
-服务默认监听 `0.0.0.0:4173`，支持 `HOST` 和 `PORT`。对外提供域名时，将 HTTPS 反向代理指向该端口。健康检查为 `/healthz`。Node 服务在内存中读取课程讲义、源码和演示数据。公共托管版本由 Worker 提供相同的课程 API、页面路由和源码下载，构建命令为 `npm run build:site`。
+服务默认监听 `0.0.0.0:4173`，支持 `HOST` 和 `PORT`。对外提供域名时，将 HTTPS 反向代理指向该端口。健康检查为 `/healthz`。Node 服务在内存中读取课程讲义、源码和演示数据。Worker 版本提供相同的课程 API、页面路由和源码下载，构建命令为 `npm run build:site`。
+
+GitHub Pages 提供公开只读入口。每次推送到 `main`，GitHub Actions 运行 `npm run build:pages`，从同一份课程数据生成讲义和下载文件，并发布完整的交互界面。
 
 ## 内容维护
 

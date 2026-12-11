@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
+import { sitePath } from "../paths";
 
 export type Field = [key: string, label: string, value: string];
 export function CourseEditor({ target, title, fields, hint }: {
@@ -31,7 +32,7 @@ export function CourseEditor({ target, title, fields, hint }: {
   async function save() {
     setBusy(true);
     try {
-      const response = await fetch("/api/author/" + target, {
+      const response = await fetch(sitePath("/api/author/" + target), {
         method: "PATCH", headers: {"Content-Type":"application/json"},
         body: JSON.stringify(changes.map(([key,,before]) => ({key, before, value:values[key]}))),
       });

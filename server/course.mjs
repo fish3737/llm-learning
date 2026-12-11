@@ -34,11 +34,12 @@ export function courseResponse(path, method, course) {
   return null;
 }
 
-export const isPage = (path) =>
-  path === "/" ||
-  path === "/courses/transformer" ||
-  [
-    "/examples/gqa-kv-cache",
-    "/examples/grpo-post-train",
-    "/examples/agent-harness-loop",
-  ].includes(path);
+export const pageRoutes = [
+  "/",
+  "/courses/transformer",
+  "/examples/gqa-kv-cache",
+  "/examples/grpo-post-train",
+  "/examples/agent-harness-loop",
+];
+
+export const isPage = (path) => pageRoutes.includes(path.replace(/\/$/, "") || "/");

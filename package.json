@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "start": "node server/index.mjs",
     "preview": "node server/index.mjs",
-    "build:site": "npm run build && node scripts/build-worker.mjs"
+    "build:site": "npm run build && node scripts/build-worker.mjs",
+    "build:pages": "tsc --noEmit && node scripts/build-pages.mjs"
   },
   "dependencies": {
     "katex": "^0.19.1",

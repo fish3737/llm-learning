@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { sitePath } from "../paths";
 import { Code2, Copy } from "lucide-react";
 import { CourseEditor } from "./CourseEditor";
 import type { Course, Step } from "./TeachingCourse";
@@ -116,7 +117,7 @@ export function LessonCode({ course, step, lineStarts = [], endLine, emphasis, s
             {!example && <option value="section">本节代码</option>}
             <option value="file">{example ? "完整示例" : "完整文件"}</option>
           </select>}
-          {chapterEnd && example && <a className="copy-code" href="/downloads/multi_head_attention.py" download>下载示例</a>}
+          {chapterEnd && example && <a className="copy-code" href={sitePath("/downloads/multi_head_attention.py")} download>下载示例</a>}
           {chapterEnd && <CopyCode code={sectionCode} key={step.id}/>}
           {editable && <CourseEditor target={example ? "multi-head-code" : "code"} title="编辑代码"
             hint="图中的数值来自配套示例的计算记录。修改运算后，需重新生成图示数据。"
