@@ -27,6 +27,21 @@
 </head>
 <body>
   <div id="root"></div>
+  <a id="published-entry" href="https://fish3737.github.io/llm-learning/">打开在线学习路线</a>
+  <noscript><p>请启用 JavaScript 查看交互课程。</p></noscript>
+  <script>
+    const publishedEntry = document.getElementById("published-entry");
+    if (location.protocol === "file:") {
+      const page = new URL(document.querySelector('meta[property="og:url"]').content);
+      const stage = new URLSearchParams(location.search).get("stage");
+      if (stage) page.searchParams.set("stage", stage);
+      page.hash = location.hash;
+      publishedEntry.href = page.href;
+      location.replace(page.href);
+    } else {
+      publishedEntry.remove();
+    }
+  </script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
