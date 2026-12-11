@@ -1,4 +1,4 @@
-import { copyFile, mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { build } from "vite";
 import { courseResponse, pageRoutes } from "../server/course.mjs";
@@ -11,12 +11,17 @@ await build({
   build: { outDir, emptyOutDir: true },
 });
 
-// Give direct links and refreshes a real document at every course route.
+// Each shareable route has its own Open Graph URL in the published HTML.
+const homeHtml = await readFile(join(outDir, "index.html"), "utf8");
 for (const route of pageRoutes) {
   if (route === "/") continue;
   const directory = join(outDir, route.slice(1));
   await mkdir(directory, { recursive: true });
-  await copyFile(join(outDir, "index.html"), join(directory, "index.html"));
+  const pageHtml = homeHtml.replace(/<meta property="og:url" content="([^"]+)">/, (_, homeUrl) => {
+    const pageUrl = new URL(route.slice(1) + "/", homeUrl);
+    return `<meta property="og:url" content="${pageUrl.href}">`;
+  });
+  await writeFile(join(directory, "index.html"), pageHtml);
 }
 
 // Publish the same read-only responses that a visitor gets from the Node service.

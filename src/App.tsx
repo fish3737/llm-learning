@@ -198,9 +198,8 @@ export default function App() {
     return () => window.removeEventListener("hashchange", update);
   }, []);
   useEffect(() => {
-    document.title =
-      (isCourse ? "从零手写 Transformer" : example?.title || "算法岗学习路线") +
-      " · llm-learning";
+    const pageTitle = isCourse ? "从零手写 Transformer" : example?.title;
+    if (pageTitle) document.title = pageTitle + " · llm-learning";
   }, []);
   const onStep = useCallback((id: string) => {
     location.hash = id;
