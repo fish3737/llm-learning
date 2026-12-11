@@ -326,9 +326,6 @@ footer span {
 .lesson-heading h1 {
   font-size: clamp(27px, 2.6vw, 39px);
 }
-.lesson-heading .button {
-  white-space: nowrap;
-}
 .step-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -410,13 +407,9 @@ footer span {
   font: 13px/1.5 ui-monospace, monospace;
   color: #505055;
 }
-.lesson-code select {
-  padding: 4px 6px;
-  background-color: #fff;
-  color: #4b4b50;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  font-size: 13px;
+.lesson-code .code-heading small {
+  color: var(--muted);
+  font-size: 12px;
 }
 .lesson-code .code-scroll {
   padding: 6px 0;
@@ -427,13 +420,10 @@ footer span {
 .section-code .code-heading {
   padding: 10px 12px;
 }
-.section-code h3,
-.section-code .copy-code {
+.section-code h3 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-.section-code h3 {
   font-size: 1rem;
   font-weight: 600;
 }
@@ -738,9 +728,6 @@ footer span {
   }
   .lesson-heading {
     display: block;
-  }
-  .lesson-heading .button {
-    margin-top: 12px;
   }
   .step-tabs {
     flex-wrap: nowrap;

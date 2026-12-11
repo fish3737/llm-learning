@@ -1,12 +1,11 @@
 import { Equation, MathText } from "./CourseMath";
 import { Fragment, useMemo, useState } from "react";
 import { sitePath } from "../paths";
-import { LessonCode, type CodeScope } from "./LessonCode";
+import { LessonCode } from "./LessonCode";
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-  Download,
   Layers3,
 } from "lucide-react";
 
@@ -70,7 +69,6 @@ export function TeachingCourse({
   onStep: (id: string) => void;
 }) {
   const [entry, setEntry] = useState({id: "", frame: 0});
-  const [scope, setScope] = useState<CodeScope>("fragment");
   const model = course.ffnData;
   const [experiment, setExperiment] = useState<NormInputs | null>(null);
   const original = useMemo(() => ({...model.norm2, residual: model.residual}), [model]);
@@ -136,16 +134,7 @@ export function TeachingCourse({
           <h1>{course.title}</h1>
           <p><MathText>{course.intro}</MathText></p>
         </div>
-        <div className="author-tools">
-          {editable && <CourseEditor target="lesson" title="编辑课程信息" fields={[["title","课程名",course.title],["intro","简介",course.intro]]} />}
-        <a
-          className="button secondary"
-          href={sitePath("/downloads/tiny_transformer.py")}
-          download
-        >
-          <Download size={16} /> 下载完整代码
-        </a>
-        </div>
+        {editable && <CourseEditor target="lesson" title="编辑课程信息" fields={[["title","课程名",course.title],["intro","简介",course.intro]]} />}
       </div>
       <div className="step-tabs" aria-label="课程步骤">
         {course.steps.map((s, i) => (
@@ -174,7 +163,7 @@ export function TeachingCourse({
             <Fragment key={step.id + i}>
               <LectureParagraph text={paragraph}/>
               {layout.excerpt && i === after(layout.excerpt.after) && (
-                <LessonCode course={course} step={step} lineStarts={layout.excerpt.lineStarts} editable={editable} onStep={onStep}/>
+                <LessonCode variant="excerpt" course={course} step={step} lineStarts={layout.excerpt.lineStarts} editable={editable}/>
               )}
               {i === after(layout.formulaAfter) && (
                 <div className="formula"><Equation source={step.formula} display/></div>
@@ -183,13 +172,13 @@ export function TeachingCourse({
                 <ForwardAnimation key={step.id} initialIndex={entry.id === step.id ? entry.frame : 0} frames={course.trace[step.id]}
                   renderDiagram={drawDiagram}
                   renderCode={frame => (
-                    <LessonCode course={course} step={step} lineStarts={[frame.line]} endLine={frame.endLine}
-                      emphasis={frame.emphasis} scope={scope} onScopeChange={setScope} editable={editable} onStep={onStep}/>
+                    <LessonCode variant="step" course={course} step={step} lineStarts={[frame.line]} endLine={frame.endLine}
+                      emphasis={frame.emphasis} editable={editable}/>
                   )}/>
               )}
             </Fragment>
           ))}
-          <LessonCode course={course} step={step} scope="section" editable={editable} onStep={onStep}/>
+          <LessonCode variant="section" course={course} step={step} editable={editable}/>
         </div>
       </article>
       <div className="lesson-actions">
