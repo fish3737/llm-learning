@@ -13,15 +13,6 @@ const types = {
   ".css": "text/css",
   ".html": "text/html",
 };
-const vite = process.argv.includes("--dev")
-  ? await (
-      await import("vite")
-    ).createServer({
-      server: { middlewareMode: true, hmr: false },
-      appType: "spa",
-    })
-  : null;
-
 const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, "http://localhost").pathname;
@@ -76,6 +67,13 @@ const server = createServer(async (req, res) => {
   }
 });
 const port = Number(process.env.PORT || 4173);
+// Use the course server's own socket, so simultaneous local previews stay independent.
+const vite = process.argv.includes("--dev")
+  ? await (await import("vite")).createServer({
+      server: { middlewareMode: true, port, hmr: { server } },
+      appType: "spa",
+    })
+  : null;
 server.listen(port, process.env.HOST || (vite ? "127.0.0.1" : "0.0.0.0"), () =>
   console.log("llm-learning http://localhost:" + port),
 );

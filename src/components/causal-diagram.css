@@ -63,7 +63,7 @@
 .causal-matrix table { width: 100%; table-layout: fixed; border-spacing: 3px; border-collapse: separate; }
 .causal-matrix th, .causal-matrix td { padding: 0; text-align: center; border: 0; font-weight: 400; vertical-align: middle; }
 .causal-matrix th { font-size: .82rem; color: var(--c-muted); line-height: 1.5; }
-.causal-matrix th:first-child { width: 2.3rem; }
+.causal-matrix th:first-child { width: 2.5rem; }
 .causal-matrix thead th:first-child { font-size: .72rem; white-space: nowrap; }
 .causal-matrix td { font-size: .875rem; font-variant-numeric: tabular-nums; }
 .causal-cell { display: grid; align-items: center; min-height: 1.86rem; border-radius: 5px; background: #eff1f6; position: relative; }
@@ -159,20 +159,13 @@
 @container causal (min-width: 690px) {
   .av-matrices { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); gap: .24rem; }
   .av-matrices .causal-matrix table { border-spacing: 2px; }
-  .av-matrices .causal-matrix th:first-child { width: 1.65rem; }
+  .av-matrices .causal-matrix th:first-child { width: 2.35rem; }
   .av-matrices .causal-matrix td { font-size: clamp(.74rem, 1.69cqi, .88rem); }
 }
 @container causal (max-width: 410px) {
   .av-contributions :is(th,td) { padding: .27rem .12rem; font-size: .76rem; }
   .av-controls { justify-content: flex-start; }
 }
-@media (max-width: 540px) {
-  .lesson-flow > .trace-player:has(.causal-av) { margin-inline: -.75rem; }
-  .trace-canvas:has(.causal-av) { margin-inline: .25rem; }
-}
-.lesson-flow > .lecture-subheading { font-size: 1.12rem; font-weight: 650; margin: .65rem 0 -.3rem; color: #303136; }
-.lesson-flow > .lecture-subheading:first-child { margin-top: 0; }
-.lesson-flow ul.prose { padding-inline-start: 1.4rem; list-style: disc; }
 @keyframes causal-ghost { 0%,25% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 @keyframes causal-form { 0%,20% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes causal-flip { from { transform: translateY(-4px); opacity: .25; } to { transform: none; opacity: 1; } }
@@ -189,7 +182,7 @@
 }
 @container causal (max-width: 300px) {
   .causal-matrix table { border-spacing: 2px; }
-  .causal-matrix th:first-child { width: 1.85rem; }
+  .causal-matrix th:first-child { width: 2.3rem; }
   .causal-matrix :is(td, th) { font-size: .78rem; }
   .causal-three, .causal-two { gap: .4rem; }
 }

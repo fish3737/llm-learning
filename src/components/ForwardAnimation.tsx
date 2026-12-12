@@ -37,10 +37,11 @@ export function ForwardAnimation({ frames, renderCode, renderDiagram, initialInd
   const maximum = Math.max(0.001, ...frame.values.flat().map(v => Math.abs(v ?? 0)));
 
   return (
-    <div className={"trace-player" + (renderDiagram ? " attention-player" : "")}>
+    <section className="trace-player" aria-label="分步图解">
       <div className="trace-transport">
-        <div className="trace-counter" aria-live="polite">
-          <span><MathText>{renderDiagram ? frame.title : frame.label}</MathText></span> <code>{index + 1} / {frames.length}</code>
+        <div className="trace-counter" aria-live="polite" aria-atomic="true">
+          <code>{index + 1} / {frames.length}</code>
+          <strong><MathText>{renderDiagram ? frame.title : frame.label}</MathText></strong>
         </div>
         <div className="trace-controls">
           <button disabled={index === 0} onClick={() => setIndex(index - 1)}>
@@ -51,7 +52,7 @@ export function ForwardAnimation({ frames, renderCode, renderDiagram, initialInd
           </button>
         </div>
       </div>
-      {renderDiagram && renderCode(frame)}
+      {renderCode(frame)}
       <div className="trace-canvas">
         {renderDiagram ? renderDiagram(frame, index, setIndex) : <>
         <div className="trace-matrix-title">
@@ -69,8 +70,8 @@ export function ForwardAnimation({ frames, renderCode, renderDiagram, initialInd
                 {row.map((v, j) => {
                   const shade = Math.abs(v ?? 0) / maximum;
                   const style = {
-                    "--trace-fill": `rgba(79,80,85,${shade > 0.83 ? 0.84 : 0.04 + shade * 0.47})`,
-                    "--trace-ink": shade > 0.83 ? "white" : "#27282b"
+                    "--trace-fill": `rgba(75,101,141,${shade > 0.83 ? 0.94 : 0.06 + shade * 0.42})`,
+                    "--trace-ink": shade > 0.83 ? "white" : "#233650"
                   } as CSSProperties;
                   return <td key={j}><span style={style} className={"trace-value" + (v === null ? " masked" : "")}>{frame.lookup || frame.curves ? v?.toFixed(3) : display(v)}</span></td>;
                 })}
@@ -81,7 +82,6 @@ export function ForwardAnimation({ frames, renderCode, renderDiagram, initialInd
         </>}
       </div>
       <div className="trace-caption"><MathText>{frame.description}</MathText></div>
-      {!renderDiagram && renderCode(frame)}
-    </div>
+    </section>
   );
 }

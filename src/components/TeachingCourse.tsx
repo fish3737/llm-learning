@@ -1,12 +1,16 @@
 import { Equation, MathText } from "./CourseMath";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { sitePath } from "../paths";
 import { LessonCode } from "./LessonCode";
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Code2,
   Layers3,
+  List,
 } from "lucide-react";
 
 import { CourseEditor, type Field } from "./CourseEditor";
@@ -21,6 +25,7 @@ import type { Matrix } from "./CausalMatrix";
 import { LayerNormDiagram } from "./LayerNormDiagram";
 import { layerNorm, type NormInputs } from "./layerNormMath";
 import { applyFFNInput, FeedForwardDiagram, type FeedForwardData } from "./FeedForwardDiagram";
+import "./TeachingCourse.css";
 
 function LectureParagraph({ text }: { text: string }) {
   if (text.startsWith("### ")) return <h3 className="lecture-subheading"><MathText>{text.slice(4)}</MathText></h3>;
@@ -57,18 +62,18 @@ export interface Course {
   attentionWalk: { code: string; tensors: AttentionTensors };
 }
 
-export function TeachingCourse({
-  course,
-  active,
-  onStep,
-  editable,
-}: {
-  course: Course;
-  editable: boolean;
-  active: string;
-  onStep: (id: string) => void;
-}) {
-  const [entry, setEntry] = useState({id: "", frame: 0});
+function currentChapter() {
+  const id = location.hash === "#training" ? "logits" : location.hash.slice(1);
+  return { id, frame: 0 };
+}
+
+export function TeachingCourse({ course, editable }: { course: Course; editable: boolean }) {
+  const [entry, setEntry] = useState(currentChapter);
+  useEffect(() => {
+    const restore = () => setEntry(currentChapter());
+    window.addEventListener("hashchange", restore);
+    return () => window.removeEventListener("hashchange", restore);
+  }, []);
   const model = course.ffnData;
   const [experiment, setExperiment] = useState<NormInputs | null>(null);
   const original = useMemo(() => ({...model.norm2, residual: model.residual}), [model]);
@@ -83,9 +88,12 @@ export function TeachingCourse({
   }, [experiment, inputs, original, rows, model]);
   const idx = Math.max(
     0,
-    course.steps.findIndex((s) => s.id === active),
+    course.steps.findIndex((s) => s.id === entry.id),
   );
   const step = course.steps[idx];
+  useEffect(() => {
+    document.title = step.title + " · " + course.title + " · llm-learning";
+  }, [step.title, course.title]);
   const walk = step.id === "heads" ? course.attentionWalk : undefined;
   const drawDiagram = step.id === "attention"
     ? (_: TraceFrame, index: number) => <CausalDiagram index={index} tensors={course.attentionWalk.tensors}/>
@@ -104,10 +112,13 @@ export function TeachingCourse({
   const layout = step.layout ?? { formulaAfter: 1, diagramAfter: 2 };
   // If an author shortens the text, keep the figures after its last paragraph.
   const after = (paragraph: number) => Math.min(paragraph, paragraphs.length) - 1;
-  function changeChapter(id: string, frame = 0) {
-    setEntry({id, frame});
-    onStep(id);
-    requestAnimationFrame(() => document.getElementById("lesson-title")?.scrollIntoView({ block: "start" }));
+  function changeChapter(id: string, frame = 0, target = ".trace-player") {
+    if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+    setEntry({ id, frame });
+    requestAnimationFrame(() => document.querySelector(target)?.scrollIntoView({ block: "start" }));
+  }
+  function readChapter(id: string) {
+    changeChapter(id, 0, ".explanation");
   }
   const prefix = "steps." + idx + ".";
   const labels = { title: "章节名", lead: "讲解标题", body: "正文（空行分段）", formula: "公式（LaTeX）" } as const;
@@ -123,37 +134,63 @@ export function TeachingCourse({
   });
   return (
     <div className="course-reader">
-      <a className="backlink" href={sitePath("/")}>
-        <ArrowLeft size={15} /> 学习路线
-      </a>
+      <div className="course-breadcrumb">
+        <a className="backlink" href={sitePath("/?stage=transformer#catalog")}>
+          <ArrowLeft size={15} /> 学习路线
+        </a>
+        <ChevronRight size={14} />
+        Transformer 核心架构
+      </div>
       <div className="lesson-heading">
         <div>
-          <span className="kicker">
-            <BookOpen size={15} /> Transformer 核心架构
-          </span>
           <h1>{course.title}</h1>
           <p><MathText>{course.intro}</MathText></p>
         </div>
         {editable && <CourseEditor target="lesson" title="编辑课程信息" fields={[["title","课程名",course.title],["intro","简介",course.intro]]} />}
       </div>
-      <div className="step-tabs" aria-label="课程步骤">
-        {course.steps.map((s, i) => (
-          <button
-            key={s.id}
-            className={s.id === step.id ? "selected" : ""}
-            onClick={() => {setEntry({id: s.id, frame: 0}); onStep(s.id);}}
-            aria-current={s.id === step.id ? "step" : undefined}
-          >
-            <span>{i + 1}</span>
-            {s.title}
-          </button>
-        ))}
-      </div>
-      <article className="sheet explanation" aria-labelledby="lesson-title">
-        <div className="kicker">
-          <Layers3 size={15} /> 图解 · {idx + 1} / {course.steps.length}
+      <nav className="chapter-bar" aria-label="课程章节">
+        <div className="step-tabs">
+          {course.steps.map((s, i) => (
+            <button
+              key={s.id}
+              className={s.id === step.id ? "selected" : ""}
+              onClick={() => readChapter(s.id)}
+              aria-current={s.id === step.id ? "step" : undefined}
+            >
+              <span>{i + 1}</span>
+              {s.title}
+            </button>
+          ))}
         </div>
-        <h2 id="lesson-title"><MathText>{step.lead}</MathText></h2>
+        <div className="chapter-picker">
+          <label>
+            <List size={17} />
+            <span aria-hidden="true">{idx + 1}. {step.title}</span>
+            <select aria-label="选择章节" value={step.id} onChange={event => readChapter(event.target.value)}>
+              {course.steps.map((s, i) => <option key={s.id} value={s.id}>{i + 1}. {s.title}</option>)}
+            </select>
+            <ChevronDown size={16} />
+          </label>
+          <button aria-label="上一章节" disabled={!idx} onClick={() => readChapter(course.steps[idx - 1].id)}>
+            <ChevronLeft size={18}/>
+          </button>
+          <button aria-label="下一章节" disabled={idx === course.steps.length - 1} onClick={() => readChapter(course.steps[idx + 1].id)}>
+            <ChevronRight size={18}/>
+          </button>
+        </div>
+      </nav>
+      <article className="sheet explanation" aria-labelledby="lesson-title">
+        <div className="lesson-title-row">
+          <h2 id="lesson-title"><MathText>{step.lead}</MathText></h2>
+          <div className="lesson-jumps">
+            <button onClick={() => document.querySelector(".trace-player")?.scrollIntoView()}>
+              <Layers3 size={15} /> 图解
+            </button>
+            <button onClick={() => document.querySelector(".section-code")?.scrollIntoView()}>
+              <Code2 size={16} /> 代码
+            </button>
+          </div>
+        </div>
         {editable && <div className="author-tools lesson-editors">
           <CourseEditor target="lesson" title="编辑本节讲解" fields={textFields}/>
           <CourseEditor target="lesson" title="编辑图解" fields={frameFields}/>
@@ -169,7 +206,7 @@ export function TeachingCourse({
                 <div className="formula"><Equation source={step.formula} display/></div>
               )}
               {i === after(layout.diagramAfter) && (
-                <ForwardAnimation key={step.id} initialIndex={entry.id === step.id ? entry.frame : 0} frames={course.trace[step.id]}
+                <ForwardAnimation key={step.id} initialIndex={entry.frame} frames={course.trace[step.id]}
                   renderDiagram={drawDiagram}
                   renderCode={frame => (
                     <LessonCode variant="step" course={course} step={step} lineStarts={[frame.line]} endLine={frame.endLine}
@@ -185,7 +222,7 @@ export function TeachingCourse({
         {idx > 0 && (
           <button
             className="button secondary"
-            onClick={() => changeChapter(course.steps[idx - 1].id)}
+            onClick={() => readChapter(course.steps[idx - 1].id)}
           >
             <ArrowLeft size={16} /> 上一节
           </button>
@@ -193,7 +230,7 @@ export function TeachingCourse({
         {idx < course.steps.length - 1 ? (
           <button
             className="button dark"
-            onClick={() => changeChapter(course.steps[idx + 1].id)}
+            onClick={() => readChapter(course.steps[idx + 1].id)}
           >
             下一节 <ArrowRight size={16} />
           </button>

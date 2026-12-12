@@ -24,6 +24,13 @@
     normal 0.75rem ui-monospace,
     monospace;
 }
+.ff-grid figcaption {
+  text-align: center;
+  line-height: 1.5;
+}
+.ff-grid figcaption small {
+  white-space: nowrap;
+}
 .ff-scroll {
   overflow: auto;
   max-height: 17rem;
@@ -41,6 +48,8 @@
 .ff-grid th,
 .ff-grid td {
   text-align: center;
+  height: 1.9rem;
+  vertical-align: middle;
   padding: 0.25rem 0.18rem;
   white-space: nowrap;
 }
@@ -63,7 +72,7 @@
   background: #eef2f8;
   color: #354561;
   border-radius: 4px;
-  min-width: 3rem;
+  min-width: 2.6rem;
 }
 .ff-grid[data-tone="weight"] td {
   background: #f1edf7;
@@ -84,7 +93,7 @@
 .ff-grid td button {
   display: block;
   width: 100%;
-  min-height: 1.8rem;
+  min-height: 1.9rem;
   border: 0;
   border-radius: 4px;
   background: transparent;
@@ -136,6 +145,7 @@
 }
 .ff-comparison {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  text-align: center;
 }
 .ff-overview {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -181,7 +191,8 @@
   padding: 0.25rem;
 }
 .ff-tools input {
-  width: 7.5rem;
+  width: min(12rem, 100%);
+  font-variant-numeric: tabular-nums;
 }
 .ff-detail {
   font-size: 0.87rem;
@@ -234,15 +245,19 @@
     transform: scaleX(1);
   }
 }
-@container causal (max-width:520px) {
-  .ff-product,
-  .ff-comparison,
-  .ff-activation,
-  .ff-residual {
+@container causal (max-width: 800px) {
+  .ff-comparison {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ff-overview,
+}
+@container causal (max-width: 680px) {
+  .ff-product,
+  .ff-activation,
+  .ff-residual,
   .ff-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ff-overview {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ff-curve {
@@ -254,6 +269,21 @@
   }
   .ff-paths figure {
     padding: 0.35rem;
+  }
+}
+@container causal (max-width: 370px) {
+  .ff-paths { grid-template-columns: minmax(0, 1fr); }
+  .ff-tools label { max-width: 100%; }
+  .ff-tools input { display: block; }
+  .ff-grid table {
+    font-size: .72rem;
+    border-spacing: 1px 2px;
+  }
+  .ff-grid :is(td, th) {
+    padding-inline: 1px;
+  }
+  .ff-grid td {
+    min-width: 2.3rem;
   }
 }
 

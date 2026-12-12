@@ -161,8 +161,17 @@
 .vp-terms span, .vp-arrive { animation: ff-in .35s backwards; }
 .vp-score, .vp-diagram[data-stage="3"] .vp-z td[data-lit="true"] button { animation: ff-in .35s .46s backwards; }
 
-@container causal (max-width: 42rem) {
+@container causal (max-width: 47rem) {
   .vp-pair, .vp-product { grid-template-columns: minmax(0, 1fr); }
+}
+@container causal (max-width: 370px) {
+  .vp-stage {
+    --vp-label-width: 1.1rem;
+    --vp-cell-width: 2.25rem;
+    --vp-gap: 1px;
+  }
+  .vp-stage .vp-last { --vp-label-width: 1.5rem; }
+  .vp-stage .ff-grid table { font-size: .71rem; letter-spacing: -.015em; }
 }
 @container causal (max-width: 32rem) {
   .vp-terms { grid-template-columns: repeat(2, minmax(0, 1fr)); }

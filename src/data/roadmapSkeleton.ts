@@ -1,6 +1,3 @@
-import agentHarnessLoop from '../../courses/examples/agent-harness-loop.json';
-import grpoPostTrain from '../../courses/examples/grpo-post-train.json';
-import gqaKvCache from '../../courses/examples/gqa-kv-cache.json';
 import { RoadmapNode, RoadmapStage, StageId } from '../types/schema';
 
 export const roadmapStages: RoadmapStage[] = [
@@ -15,7 +12,7 @@ export const roadmapStages: RoadmapStage[] = [
   {
     id: 'pretrain',
     index: 'STAGE 02',
-    title: '预训练与高效微调',
+    title: '预训练与微调',
     subtitle: 'Causal LM 训练循环、SFT 多轮 Masking 与 LoRA 低秩分解',
     accentColor: '#60a5fa',
     badgeClass: 'text-blue-300 border-blue-500/30 bg-blue-500/10',
@@ -31,7 +28,7 @@ export const roadmapStages: RoadmapStage[] = [
   {
     id: 'agent',
     index: 'STAGE 04',
-    title: 'Agent 核心机制手写',
+    title: 'Agent 核心机制',
     subtitle: 'ReAct 循环、分层记忆压缩、规划反思与多轮 Agentic RL',
     accentColor: '#34d399',
     badgeClass: 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10',
@@ -39,7 +36,7 @@ export const roadmapStages: RoadmapStage[] = [
   {
     id: 'harness',
     index: 'STAGE 05',
-    title: 'Modern Agent Harness',
+    title: 'Agent 工程与评测',
     subtitle: '对标 DSH / Claude Code：执行状态机、安全沙箱、MCP 与轨迹评测',
     accentColor: '#fbbf24',
     badgeClass: 'text-amber-300 border-amber-500/30 bg-amber-500/10',
@@ -66,61 +63,10 @@ function createSkeletonNode(params: {
     status: 'skeleton',
     prerequisites: params.prerequisites,
     diagramKind: params.diagramKind ?? 'tensor-flow',
-    codeFilename: `${params.id.replace(/-/g, '_')}_scratch.py`,
-    diagramSteps: [
-      {
-        id: 'step-1',
-        badge: 'STEP 01',
-        label: '输入张量 / 状态定义',
-        summary: '【框架占位】此处展示输入数据结构、维度定义及核心超参，点击可联动右侧手写代码第 1~6 行。',
-        tensorOrFormula: 'Input Shape: [Batch, SeqLen, HiddenDim]',
-        codeRange: [1, 6],
-      },
-      {
-        id: 'step-2',
-        badge: 'STEP 02',
-        label: '核心算子 / 状态变换',
-        summary: '【框架占位】此处放置核心公式图解或数据流转节点，与右侧手撕主逻辑双向绑定。',
-        tensorOrFormula: 'y = f_theta(x)  // 核心变换模块',
-        codeRange: [8, 15],
-      },
-      {
-        id: 'step-3',
-        badge: 'STEP 03',
-        label: '损失计算 / 闭环输出',
-        summary: '【框架占位】此处展示输出校验、梯度回传或下一步状态转移，对应右侧代码末尾模块。',
-        tensorOrFormula: 'Loss / NextState -> Verified Output',
-        codeRange: [17, 23],
-      },
-    ],
-    fromScratchCode: `import torch
-import torch.nn as nn
-
-# [Step 01] 输入张量与配置初始化（待填充具体章节内容）
-class ScratchModule(nn.Module):
-    def __init__(self, hidden_dim: int = 512):
-        super().__init__()
-        self.proj = nn.Linear(hidden_dim, hidden_dim, bias=False)
-
-    # [Step 02] 核心算法前向手撕逻辑（点击左侧图式模块自动高亮此处）
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # TODO: 填入纯白盒手写实现（不依赖高层封装库）
-        h = self.proj(x)
-        return h
-
-# [Step 03] 最小可运行验证与形状断言
-if __name__ == "__main__":
-    x = torch.randn(2, 16, 512)
-    model = ScratchModule(512)
-    out = model(x)
-    assert out.shape == (2, 16, 512)
-    print(f"Verified shape: {out.shape}")`,
-    interviewQuestions: [
-      {
-        question: `【面试高频槽位】${params.title} 相比传统方案解决了什么核心瓶颈？`,
-        keyPoints: '在此填入复杂度对比、显存开销推导及手撕代码易错边界条件。',
-      },
-    ],
+    codeFilename: '',
+    diagramSteps: [],
+    fromScratchCode: '',
+    interviewQuestions: [],
   };
 }
 
@@ -134,7 +80,15 @@ export const roadmapNodes: RoadmapNode[] = [
     subtitle: '复数旋转内积推导与相对位置衰减性质',
     prerequisites: [],
   }),
-  gqaKvCache as RoadmapNode,
+  createSkeletonNode({
+    id: 'gqa-kv-cache',
+    stageId: 'transformer',
+    order: 2,
+    title: 'GQA 注意力与 KV Cache',
+    subtitle: '分组键值共享 + Prefill/Decode 增量缓存手撕',
+    prerequisites: ['rope-pos'],
+    diagramKind: 'tensor-flow',
+  }),
   createSkeletonNode({
     id: 'rmsnorm-swiglu',
     stageId: 'transformer',
@@ -205,7 +159,15 @@ export const roadmapNodes: RoadmapNode[] = [
     prerequisites: ['dpo-scratch'],
     diagramKind: 'rl-group',
   }),
-  grpoPostTrain as RoadmapNode,
+  createSkeletonNode({
+    id: 'grpo-post-train',
+    stageId: 'rl',
+    order: 3,
+    title: 'GRPO / DAPO 组相对策略优化',
+    subtitle: '省去 Critic 模型：同 Prompt 组采样 + 规则奖励优势计算',
+    prerequisites: ['ppo-gae'],
+    diagramKind: 'rl-group',
+  }),
   createSkeletonNode({
     id: 'prm-rejection',
     stageId: 'rl',
@@ -255,7 +217,15 @@ export const roadmapNodes: RoadmapNode[] = [
   }),
 
   // ==================== STAGE 05: Modern Agent Harness ====================
-  agentHarnessLoop as RoadmapNode,
+  createSkeletonNode({
+    id: 'agent-harness-loop',
+    stageId: 'harness',
+    order: 1,
+    title: 'Agent Harness 核心执行架构',
+    subtitle: '对标 DSH / Claude Code：上下文编排 + 死循环守卫 + 沙箱闭环',
+    prerequisites: ['plan-reflect-guard'],
+    diagramKind: 'harness-loop',
+  }),
   createSkeletonNode({
     id: 'sandbox-self-heal',
     stageId: 'harness',

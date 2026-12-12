@@ -28,6 +28,7 @@ for (const route of pageRoutes) {
 const course = loadCourse();
 for (const route of [
   "/api/author",
+  "/api/courses/transformer/outline",
   "/api/courses/transformer",
   "/downloads/tiny_transformer.py",
   "/downloads/multi_head_attention.py",

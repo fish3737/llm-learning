@@ -1,106 +1,101 @@
+import { roadmapStages } from "../data/roadmapSkeleton";
 import type { StageId } from "../types/schema";
 import "./LearningRoute.css";
 
 interface RouteProps {
-  selected: StageId | null;
+  selected: StageId;
   onSelect: (stage: StageId) => void;
 }
 
-const stations: { id: StageId; title: string }[] = [
-  {
-    id: "transformer",
-    title: "Transformer 核心架构",
-  },
-  { id: "pretrain", title: "预训练与微调" },
-  { id: "rl", title: "强化学习与后训练" },
-  { id: "agent", title: "Agent 核心机制" },
-  { id: "harness", title: "Agent 工程与评测" },
-];
-
 function StationDrawing({ stage }: { stage: StageId }) {
-  const line = "var(--route-stroke)";
-  const wash = "var(--route-wash)";
-  const paper = "var(--route-paper)";
-  const ink = "var(--route-ink)";
+  const face = `url(#${stage}-face)`;
+  const edge = `url(#${stage}-edge)`;
+  const glass = `url(#${stage}-glass)`;
   return (
-    <svg
-      className="learning-route__drawing"
-      viewBox="0 0 100 64"
-      aria-hidden="true"
-      fill="none"
-      stroke={line}
-      strokeWidth="1.5"
-      strokeLinejoin="round"
-      strokeLinecap="round"
-    >
+    <svg className="learning-route__drawing" viewBox="0 0 160 112" aria-hidden="true"
+      fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinejoin="round" strokeLinecap="round">
+      <defs>
+        <linearGradient id={stage + "-face"} x2=".75" y2="1">
+          <stop stopColor="#fff" />
+          <stop offset=".55" stopColor="var(--pale)" />
+          <stop offset="1" stopColor="var(--tone)" />
+        </linearGradient>
+        <linearGradient id={stage + "-edge"} x2="1" y2=".2">
+          <stop stopColor="var(--tone)" />
+          <stop offset=".48" stopColor="var(--bright)" />
+          <stop offset=".54" stopColor="var(--tone)" />
+          <stop offset="1" stopColor="var(--pale)" />
+        </linearGradient>
+        <linearGradient id={stage + "-glass"} x2=".75" y2="1">
+          <stop stopColor="#fff" />
+          <stop offset="1" stopColor="var(--pale)" stopOpacity=".9" />
+        </linearGradient>
+      </defs>
       {stage === "transformer" && (
         <>
-          {[16, 8, 0].map((offset) => (
-            <g key={offset} transform={`translate(0,${offset})`}>
-              <path d="M15 24 49 9 85 22 51 38Z" fill={offset ? wash : paper} />
-              <path d="m15 24 36 14 34-16v3L51 41 15 27Z" fill={wash} />
+          {[34, 17, 0].map(offset => (
+            <g key={offset} transform={`translate(0 ${offset})`}>
+              <path d="M28 33v5q0 2 4 4l42 19q6 3 12 0l42-19q4-2 4-4v-5" fill={edge} />
+              <path d="M32 29 74 10q6-3 12 0l42 19q8 4 0 8L86 56q-6 3-12 0L32 37q-8-4 0-8Z" fill={offset ? face : glass} />
+              <path d="M34 35 76 54q4 2 8 0l42-19" stroke="white" strokeOpacity=".9"/>
             </g>
           ))}
-          <g strokeWidth=".85">
-            <path d="m27 19 36 14m-25-19 36 14M26 28l34-15m-22 20 35-16" />
-          </g>
+          <path d="m80 10 24 11-24 11-24-11Zm0 22 24 11-24 11-24-11Z" fill={face} stroke="none" />
+          <path d="m44 23 48 22M56 17l48 22M68 12l48 22m0-11L68 45M104 17 56 39M92 12 44 34"
+            transform="translate(0 4)" strokeOpacity=".66" strokeWidth="1.15" />
         </>
       )}
       {stage === "pretrain" && (
         <>
-          <rect x="15" y="9" width="70" height="47" rx="6" fill={paper} />
-          <path d="M24 17v30h53" />
-          <path
-            d="M26 26h49M26 36h49"
-            strokeDasharray="2 4"
-            strokeOpacity=".3"
-          />
-          <path
-            d="m29 20 8 12 7-4 9 10 8-2 7 6h7"
-            stroke={ink}
-            strokeWidth="2"
-          />
-          <circle cx="75" cy="42" r="2.5" fill={ink} stroke="none" />
+          <rect x="39" y="14" width="96" height="72" rx="12" fill={face} />
+          <rect x="26" y="25" width="100" height="72" rx="12" fill={edge}/>
+          <rect x="26" y="22" width="100" height="71" rx="12" fill={glass} />
+          <path d="M30 48V34q0-8 9-8h67" stroke="#fff" strokeWidth="2" />
+          <path d="M42 37v42h69"/>
+          <path d="M43 49h69M43 63h69M60 38v39M79 38v39M98 38v39" strokeDasharray="2 4" strokeOpacity=".34"/>
+          <path d="M47 40c9 0 7 15 17 13s7-6 14 4 11 4 16 8 9 5 16 5v8H47Z" stroke="none" fill={face} opacity=".75" />
+          <path d="M47 40c9 0 7 15 17 13s7-6 14 4 11 4 16 8 9 5 16 5" strokeWidth="2.8" />
+          <circle cx="110" cy="70" r="4.3" fill="var(--bright)" stroke="#fff" />
         </>
       )}
       {stage === "rl" && (
         <>
-          <path d="M22 32h15c8 0 5-17 15-17h14M37 32h29M37 32c8 0 5 17 15 17h14" />
-          <circle cx="21" cy="32" r="7" fill={paper} />
-          <circle cx="72" cy="15" r="5" fill={wash} />
-          <circle cx="72" cy="32" r="7" fill={paper} stroke={ink} />
-          <path d="m68.5 32 2.5 2.5 4.5-5" stroke={ink} />
-          <circle cx="72" cy="49" r="5" fill={wash} />
+          <path d="M42 56h15c21 0 10-33 32-33h22M42 56h69M57 56c20 0 10 33 32 33h22" strokeWidth="2.4" />
+          <circle cx="40" cy="59" r="15" fill={edge} />
+          <circle cx="40" cy="55" r="15" fill={glass} />
+          <circle cx="40" cy="55" r="6" fill={face} />
+          {[23, 89].map(y => <g key={y}>
+            <circle cx="114" cy={y+2} r="10" fill={edge} />
+            <circle cx="114" cy={y} r="10" fill={glass} />
+          </g>)}
+          <circle cx="114" cy="59" r="17" fill={edge} />
+          <circle cx="114" cy="55" r="17" fill={face} />
+          <circle cx="114" cy="55" r="14" stroke="#fff" strokeOpacity=".8" />
+          <path d="m107 55 5 5 9-10" strokeWidth="3" />
         </>
       )}
       {stage === "agent" && (
         <>
-          <path d="M28 37C18 18 33 11 53 14l14 6m-8-1 8 1-3-7M72 27c10 19-5 26-25 23l-14-6m8 1-8-1 3 7" />
-          <rect x="15" y="27" width="21" height="17" rx="5" fill={paper} />
-          <path d="M21 33h9m-9 4h5" />
-          <rect x="64" y="20" width="21" height="17" rx="5" fill={paper} />
-          <path d="m71 25-3 3 3 3m7-6 3 3-3 3" />
-          <circle cx="50" cy="32" r="4" fill={ink} stroke="none" />
+          <path d="M73 22h47q13 0 13 13v23q0 12-13 12h-1v12l-16-12H73q-12 0-12-12V34q0-12 12-12Z" fill={edge} />
+          <path d="M73 18h47q13 0 13 13v23q0 12-13 12h-1v12l-16-12H73q-12 0-12-12V30q0-12 12-12Z" fill={face} />
+          <path d="M79 34h35M97 44h17" strokeWidth="2.7" />
+          <path d="M40 43h42q13 0 13 13v21q0 11-13 11H56L40 99V88q-13 0-13-12V55q0-12 13-12Z" fill={edge} />
+          <path d="M40 39h42q13 0 13 13v21q0 11-13 11H56L40 95V84q-13 0-13-12V51q0-12 13-12Z" fill={glass} />
+          <path d="M31 62V51q0-8 9-8h39" stroke="white" strokeWidth="2" />
+          {[47, 61, 75].map(x => <circle key={x} cx={x} cy="62" r="3.6" stroke="none" fill="currentColor" />)}
         </>
       )}
       {stage === "harness" && (
         <>
-          <rect x="14" y="9" width="72" height="47" rx="6" fill={paper} />
-          <path d="M14 19h72" />
-          <circle cx="21" cy="14" r="1.2" fill={line} stroke="none" />
-          <circle cx="26" cy="14" r="1.2" fill={line} stroke="none" />
-          <path d="M23 27h9m-9 9h9m-9 9h9" strokeOpacity=".65" />
-          <rect x="37" y="25" width="30" height="4" rx="2" fill={wash} />
-          <rect x="45" y="34" width="26" height="4" rx="2" fill={wash} />
-          <rect
-            x="56"
-            y="43"
-            width="20"
-            height="4"
-            rx="2"
-            fill={ink}
-            stroke="none"
-          />
+          <rect x="27" y="19" width="99" height="76" rx="11" fill={edge} />
+          <rect x="27" y="15" width="99" height="76" rx="11" fill={glass} />
+          <path d="M28 33h97" />
+          {[38, 45, 52].map(x => <circle key={x} cx={x} cy="24" r="1.7" stroke="none" fill="currentColor" />)}
+          <path d="M41 48h12m-6 10h17M47 68h11m-17 10h12" strokeWidth="3" strokeOpacity=".6" />
+          <rect x="73" y="48" width="65" height="49" rx="10" fill={edge} />
+          <rect x="73" y="44" width="65" height="49" rx="10" fill={face} />
+          <path d="M77 63v-9q0-6 6-6h43" stroke="white" strokeWidth="2" />
+          <path d="m95 61-8 7 8 7m21-14 8 7-8 7m-7-18-7 22" strokeWidth="2.6" />
         </>
       )}
     </svg>
@@ -109,10 +104,10 @@ function StationDrawing({ stage }: { stage: StageId }) {
 
 export function LearningRoute({ selected, onSelect }: RouteProps) {
   return (
-    <section className="learning-route" aria-label="五阶段学习路线图">
+    <nav className="learning-route" aria-label="五阶段学习路线图">
       <ol className="learning-route__line">
-        {stations.map((station, index) => (
-          <li key={station.id}>
+        {roadmapStages.map((station, index) => (
+          <li key={station.id} data-station={station.id}>
             <button
               type="button"
               className="learning-route__station"
@@ -121,16 +116,12 @@ export function LearningRoute({ selected, onSelect }: RouteProps) {
               onClick={() => onSelect(station.id)}
             >
               <StationDrawing stage={station.id} />
-              <span className="learning-route__stop" aria-hidden="true">
-                {index + 1}
-              </span>
-              <span className="learning-route__text">
-                <strong>{station.title}</strong>
-              </span>
+              <span className="learning-route__stop" aria-hidden="true">{index + 1}</span>
+              <strong>{station.title}</strong>
             </button>
           </li>
         ))}
       </ol>
-    </section>
+    </nav>
   );
 }

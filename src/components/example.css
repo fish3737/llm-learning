@@ -1,0 +1,355 @@
+.example-page {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+
+.example-page .lesson-heading {
+  margin-bottom: 24px;
+}
+.example-page .lesson-heading > .author-trigger {
+  flex: none;
+}
+
+.example-body {
+  display: grid;
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+}
+.example-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-content: start;
+  padding: var(--trace-gutter);
+}
+.example-guide p,
+.example-notes p {
+  font-size: 15px;
+  line-height: 1.85;
+  color: #454c59;
+}
+.example-guide .example-formula {
+  align-self: center;
+  padding: 13px;
+  border-radius: 12px;
+  color: #344561;
+  background: #f5f7fb;
+  font: 13px/1.75 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.example-guide .equation-block math {
+  font-size: 1rem;
+}
+
+.example-flow {
+  --gap: 26px;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+.example-flow[data-grid="true"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.example-flow[data-grid="true"] li:nth-child(3) {
+  grid-area: 2 / 2;
+}
+.example-flow li,
+.group-node {
+  position: relative;
+  display: grid;
+  place-content: center;
+  gap: 5px;
+  padding: 13px 8px;
+  border: 1px solid #dfe3eb;
+  border-radius: 13px;
+  background: linear-gradient(160deg, #fff, #fafbfd);
+  text-align: center;
+  color: #454d60;
+  box-shadow: 0 2px 5px #36446208;
+}
+.example-flow strong {
+  font-size: 14px;
+  font-weight: 560;
+  text-wrap: balance;
+}
+.example-flow code {
+  font: 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #677183;
+}
+.example-flow [aria-current="step"],
+.example-group [aria-current="step"] {
+  color: #263e63;
+  background: linear-gradient(140deg, #f2f6fc, #e6edf8);
+  border-color: #8399bd;
+  box-shadow: inset 0 1px 2px white, 0 3px 8px #344b7112;
+}
+.example-flow [aria-current="step"] code {
+  color: #405b88;
+}
+.example-arrow {
+  position: absolute;
+  top: calc(100% + var(--gap) / 2 + 1px);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #778397;
+}
+.example-flow[data-grid="true"] li:first-child .example-arrow {
+  top: 50%;
+  left: calc(100% + var(--gap) / 2 + 1px);
+}
+.example-flow[data-grid="true"] li:nth-child(3) .example-arrow {
+  top: 50%;
+  left: calc(var(--gap) / -2 - 1px);
+}
+.example-flow[data-grid="true"] li:nth-child(4) .example-arrow {
+  top: calc(var(--gap) / -2 - 1px);
+}
+
+.example-group {
+  --branch: #abb8cd;
+  display: grid;
+  justify-items: center;
+  color: #778397;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.group-node {
+  gap: 2px;
+  padding: 8px 6px;
+}
+.group-prompt {
+  padding-inline: 18px;
+  font-weight: 550;
+}
+.group-branches,
+.group-loss {
+  display: grid;
+  width: 100%;
+}
+.group-branches {
+  position: relative;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block: 22px;
+}
+.group-branches::before,
+.group-branches::after {
+  content: "";
+  position: absolute;
+  left: calc(100% / 6);
+  width: calc(200% / 3);
+  border-block-start: 1px solid var(--branch);
+}
+.group-branches::before { top: 11px; }
+.group-branches::after { bottom: 11px; }
+.group-branches .group-node {
+  margin-inline: 4px;
+  font-size: 13px;
+}
+.group-branches .group-node::before,
+.group-branches .group-node::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  height: 11px;
+  border-inline-start: 1px solid var(--branch);
+}
+.group-branches .group-node::before { bottom: calc(100% + 1px); }
+.group-branches .group-node::after { top: calc(100% + 1px); }
+.group-branches .group-node:nth-child(2)::before,
+.group-branches .group-node:nth-child(2)::after {
+  height: 22px;
+}
+.group-normalize {
+  width: 100%;
+  padding-inline: 14px;
+}
+.group-normalize code {
+  font-size: 13px;
+}
+.example-group > svg {
+  justify-self: start;
+  margin-block: 3px;
+  margin-left: calc(25% - 15px);
+}
+.group-loss {
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+}
+.group-loss .group-node {
+  width: 100%;
+  height: 100%;
+  font-weight: 550;
+}
+
+.example-code {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--trace-rule);
+  background: #fbfcfe;
+}
+.example-code figcaption,
+.example-code-tools,
+.example-filename {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.example-code figcaption {
+  flex-wrap: wrap;
+  padding: 10px var(--trace-gutter);
+  border-bottom: 1px solid #e6e9ef;
+}
+.example-filename {
+  color: #4b5570;
+  font: 13px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.example-code-tools {
+  margin-left: auto;
+}
+.example-copy {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 34px;
+  border: 1px solid #dce1e9;
+  color: #536077;
+  background: white;
+  border-radius: 50%;
+}
+.example-copy:hover {
+  background: #eef2f9;
+}
+.example-code .code-scroll {
+  flex: 1 1 auto;
+  height: 0;
+  min-height: 310px;
+  max-height: none;
+  padding: 8px 0;
+  outline-offset: -2px;
+}
+.example-code .code-line {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 10px 14px;
+  color: #636c7b;
+}
+.example-code .code-line code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.example-code .code-line[data-active="true"] {
+  color: #263a59;
+  background: #eaf0f9;
+  box-shadow: inset 3px 0 #718cb8;
+}
+.example-code .code-line[data-active="true"] small {
+  color: #536b93;
+}
+
+.example-notes {
+  margin-top: 20px;
+  display: grid;
+  gap: 10px;
+}
+.example-notes summary {
+  cursor: pointer;
+  padding: 15px 20px;
+  font-weight: 550;
+  color: #364052;
+  font-size: 15px;
+  line-height: 1.6;
+  outline-offset: -3px;
+}
+.example-notes summary::marker {
+  color: #8491a4;
+}
+.example-notes p {
+  padding: 0 20px 17px;
+}
+.example-page .lesson-actions .dark {
+  margin-left: auto;
+}
+
+@container walkthrough (max-width: 850px) {
+  .example-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .example-code {
+    grid-row: 1;
+    border-left: 0;
+    border-bottom: 1px solid var(--trace-rule);
+  }
+  .example-code .code-scroll {
+    height: clamp(175px, 27vh, 275px);
+    min-height: 0;
+  }
+}
+@container walkthrough (max-width: 570px) {
+  .example-guide {
+    gap: 13px;
+  }
+  .example-flow {
+    --gap: 20px;
+  }
+  .example-flow li {
+    padding: 9px 5px;
+    gap: 3px;
+  }
+  .example-flow strong {
+    font-size: 13px;
+  }
+  .example-code figcaption,
+  .example-code-tools {
+    gap: 6px;
+  }
+  .example-code figcaption {
+    padding: 7px 10px;
+  }
+  .example-filename {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .example-indent {
+    font-size: .56em;
+  }
+  .example-code-tools .author-trigger {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .group-loss .group-node {
+    font-size: 13px;
+  }
+  .example-guide p,
+  .example-notes p {
+    font-size: 14px;
+  }
+  .example-guide .example-formula {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .example-guide .equation-block math {
+    font-size: .95rem;
+  }
+}
+@container walkthrough (max-width: 330px) {
+  .example-guide .equation-block math {
+    font-size: .85rem;
+  }
+}
+@media (max-width: 680px) {
+  .example-page .lesson-heading {
+    margin-bottom: 16px;
+  }
+  .example-page .lesson-heading > .author-trigger {
+    margin-top: 10px;
+  }
+  .example-notes summary {
+    padding: 13px;
+    font-size: 14px;
+  }
+  .example-notes p {
+    padding: 0 13px 13px;
+  }
+}

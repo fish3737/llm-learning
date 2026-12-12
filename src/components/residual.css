@@ -131,11 +131,6 @@
   }
 }
 
-@media (min-width: 990px) {
-  .lesson-flow > .trace-player:has(.res-diagram) {
-    margin-inline: -1.65rem;
-  }
-}
 .res-matrices table {
   border-spacing: 1px;
 }
@@ -146,16 +141,16 @@
 .res-matrices .ff-grid th {
   padding: 0.25rem 0.06rem;
 }
-@container causal (min-width: 680px) {
+@container causal (min-width: 830px) {
   .res-matrices {
     gap: 0.22rem;
   }
   .res-matrices table {
-    font-size: clamp(0.65rem, 1.42cqi, 0.8rem);
+    font-size: clamp(0.68rem, 1.3cqi, 0.8rem);
     letter-spacing: -0.15px;
   }
 }
-@container causal (min-width:541px) and (max-width:679px) {
+@container causal (min-width:541px) and (max-width:829px) {
   .res-matrices {
     grid-template-columns: minmax(0, 1fr);
     text-align: center;
@@ -163,6 +158,7 @@
 }
 .res-matrices .ff-grid table {
   table-layout: fixed;
+  min-width: 16.25rem;
 }
 .res-matrices .ff-grid th:first-child {
   width: 1rem;

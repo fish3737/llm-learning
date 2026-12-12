@@ -1,0 +1,165 @@
+.catalog {
+  margin-top: clamp(26px, 3vw, 40px);
+  scroll-margin-top: 22px;
+}
+.catalog h2 {
+  margin-bottom: 17px;
+  font-size: clamp(21px, 1.9vw, 25px);
+  font-weight: 650;
+  line-height: 1.45;
+  letter-spacing: -.025em;
+}
+.catalog-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+}
+.catalog-card {
+  min-width: 0;
+  padding: 22px 25px;
+}
+.catalog-grid > :only-child {
+  grid-column: 1 / -1;
+}
+.catalog-card h3,
+.course-entry,
+.chapter-list a,
+.planned li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.catalog-card h3 {
+  font-size: 17px;
+  font-weight: 620;
+  letter-spacing: -.02em;
+  line-height: 1.5;
+}
+.catalog-icon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #f7faff, #dee9fc);
+  color: #486a9e;
+  box-shadow: inset 0 1px 3px #fff, 0 2px 5px #25385a12;
+  border: 1px solid #dce4f2;
+}
+.course-outline, .planned {
+  display: flex;
+  flex-direction: column;
+}
+.course-entry, .course-outline + .planned h3 {
+  padding-bottom: 21px;
+  border-bottom: 1px solid #e8ebf0;
+}
+.course-entry:only-child {
+  margin-block: auto;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.course-entry h3 {
+  font-size: clamp(18px, 1.5vw, 22px);
+}
+.start-course { margin-left: auto; }
+.chapter-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  flex: 1;
+  gap: 4px 16px;
+  margin: 14px -8px -6px;
+}
+.chapter-list a {
+  height: 100%;
+  min-height: 46px;
+  padding: 8px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #353c49;
+  border-radius: 10px;
+}
+.chapter-list a span {
+  font: 500 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #70809b;
+}
+.chapter-list a svg {
+  margin-left: auto;
+  color: #98a2b4;
+}
+.chapter-list a:hover, .chapter-list a:focus-visible {
+  background: #f0f4fa;
+  color: #264d8f;
+}
+.start-course svg, .chapter-list svg { transition: transform .18s ease; }
+.course-entry:hover .start-course svg, .chapter-list a:hover svg {
+  transform: translateX(3px);
+}
+.planned { padding-block: 19px; }
+.planned h3 {
+  font-size: 15px;
+  gap: 8px;
+  color: #5e687b;
+}
+.planned ul { margin-top: 9px; }
+.planned li {
+  color: #687184;
+  font-size: 14px;
+  min-height: 33px;
+  padding: 5px 0;
+}
+.planned li::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin: 0 1px 0 6px;
+  border-radius: 50%;
+  background: #a8b2c5;
+}
+@media (max-width: 1050px) {
+  .catalog-grid { gap: 14px; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  .catalog-card { padding: 18px; }
+  .chapter-list { column-gap: 4px; }
+  .chapter-list a { font-size: 14px; gap: 8px; }
+}
+@media (min-width: 651px) {
+  .planned ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+}
+@media (min-width: 901px) {
+  .course-outline + .planned { padding-block: 22px; }
+  .course-outline + .planned h3 {
+    min-height: 40px;
+    box-sizing: content-box;
+    font-size: 17px;
+  }
+  .course-outline + .planned ul {
+    grid-template-columns: minmax(0, 1fr);
+    flex: 1;
+    grid-auto-rows: 1fr;
+    gap: 4px;
+    margin: 14px 0 -6px;
+  }
+  .course-outline + .planned li { font-size: 15px; }
+}
+@media (min-width: 901px) and (max-width: 1050px) {
+  .course-outline + .planned { padding-block: 18px; }
+}
+@media (max-width: 900px) {
+  .catalog-grid { grid-template-columns: minmax(0, 1fr); }
+  .course-outline + .planned h3 { padding-bottom: 0; border-bottom: 0; }
+}
+@media (max-width: 650px) {
+  .catalog h2 { margin-bottom: 13px; }
+  .catalog-card { padding: 16px; border-radius: 17px; }
+  .course-entry { padding-bottom: 14px; gap: 9px; }
+  .course-entry h3 { font-size: 17px; }
+  .catalog-icon { width: 33px; height: 33px; border-radius: 11px; }
+  .catalog-icon svg { width: 18px; }
+  .course-entry .start-course { font-size: 0; gap: 0; padding: 0; min-width: 34px; min-height: 34px; }
+  .chapter-list { margin-top: 8px; display: block; }
+  .chapter-list a { font-size: 14px; min-height: 44px; gap: 12px; }
+}

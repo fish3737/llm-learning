@@ -5,7 +5,7 @@
   "use strict";
   const ns = "http://www.w3.org/2000/svg";
   const selectors =
-    ".lab-link,.icon-box,.step-tabs .selected";
+    ".lab-link,.catalog-icon,.step-tabs .selected";
   const surfaces = new Map(),
     cache = new Map();
   const reduceTransparency = matchMedia(

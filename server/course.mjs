@@ -18,6 +18,12 @@ export function courseResponse(path, method, course) {
   }
   if (path === "/api/author") return Response.json({editable:false});
   if (path === "/healthz") return Response.json({ ok: true });
+  if (path === "/api/courses/transformer/outline") {
+    return Response.json({
+      title: course.title,
+      steps: course.steps.map(({ id, title }) => ({ id, title })),
+    });
+  }
   if (path === "/api/courses/transformer") return Response.json(course);
   const downloads = {
     "/downloads/tiny_transformer.py": course.code,

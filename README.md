@@ -1,6 +1,6 @@
 # llm-learning
 
-面向算法岗的中文教学网站。点选首页路线图上的阶段，可以展开对应的课程与代码示例。访客直接阅读，课程服务采用只读 API。
+面向算法岗的中文教学网站。点选首页路线图上的阶段，可以查看对应的课程和规划中的主题。访客直接阅读，课程服务采用只读 API。
 
 [打开学习路线](https://fish3737.github.io/llm-learning/) · [从零手写 Transformer](https://fish3737.github.io/llm-learning/courses/transformer/) · [直接学习多头注意力](https://fish3737.github.io/llm-learning/courses/transformer/#heads)
 
@@ -8,7 +8,7 @@
 
 从「猫爱吃鱼」出发，跟随七节图解完成一个小型因果语言模型的前向传播与逐字生成。用上一步、下一步查看运算过程，图解中的代码随当前步骤高亮。每节末尾附有本节完整代码。动态图解使用配套 PyTorch 模型的真实中间值。
 
-五阶段目录覆盖模型架构、预训练与微调、后训练、Agent 机制和工程评测。GQA、GRPO、Agent Harness 提供代码示例，其余待补充的主题在目录中标为「规划中」。
+五阶段目录覆盖模型架构、预训练与微调、后训练、Agent 机制和工程评测。目前开放《从零手写 Transformer》七节课，GQA 与 KV Cache、GRPO、Agent Harness 等主题列在各阶段的「规划中」。
 
 ## 在本机运行
 
